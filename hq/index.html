@@ -33,6 +33,11 @@ nav .proj{display:block;width:100%;text-align:left;background:transparent;border
 nav .proj.active{background:var(--panel2);border-color:var(--line)}
 nav .proj .name{display:flex;justify-content:space-between;gap:6px}
 nav .proj .pct{color:var(--muted);font-size:12px}
+nav .proj.child{width:calc(100% - 14px);margin-left:14px;padding:6px 10px;border-left:2px solid var(--line);border-radius:0 8px 8px 0}
+nav .proj.child.active{border-left-color:var(--gold)}
+nav .kids{display:flex;align-items:center;gap:6px;width:100%;margin:-2px 0 4px;padding:2px 10px;background:transparent;border:none;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+nav .kids:hover{color:var(--text)}
+.group{margin:22px 0 10px;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.6px}
 .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));width:0}
 main{flex:1;padding:18px;min-width:0}
@@ -78,6 +83,8 @@ main{flex:1;padding:18px;min-width:0}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11.5px}
 @media (max-width:760px){
   .layout{flex-direction:column}
+  nav .proj.child{margin-left:0;width:auto}
+  nav .kids{display:none}
   nav{width:auto;border-right:none;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;gap:6px}
   nav .proj{min-width:150px;margin:0}
   .item .del{opacity:1}
@@ -105,6 +112,8 @@ const LIST_FILE = "HQ_PROJECTS.json";
 const FILE = "TASKS.md";
 const STD = ["Now","Next","Backlog","Done"];
 const LS_TOKEN = "afhq.token";
+const LS_OPEN = "afhq.open.";   // sub-navigation open/closed per parent
+// A project with "parent": "<id>" (e.g. every game made from the Template) is listed under that project.
 
 // keep only the characters a GitHub token can contain (drops spaces / invisible marks picked up by copy-paste)
 const cleanToken = s => (s || "").replace(/[^A-Za-z0-9_]/g, "");
@@ -247,6 +256,10 @@ async function loadAll() {
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
 }
 const proj = id => projects.find(p => p.id === id);
+const kidsOf = id => projects.filter(p => p.parent === id);
+const tops = () => projects.filter(p => !p.parent || !proj(p.parent));
+function isOpen(id) { try { return localStorage.getItem(LS_OPEN + id) !== "0"; } catch(e) { return true; } }
+function setOpen(id, v) { try { localStorage.setItem(LS_OPEN + id, v ? "1" : "0"); } catch(e) {} }
 async function loadRepo(p) {
   if (!p) return;
   try {
@@ -322,13 +335,23 @@ function renderNav() {
   const nav = $("#nav"); nav.innerHTML = "";
   nav.append(el("button", { class: "proj" + (current === "__overview" ? " active" : ""), onclick: () => show("__overview") },
     el("div", { class: "name" }, el("b", {}, "Overview"))));
-  for (const p of projects) {
+  const navItem = (p, child) => {
     const c = cache[p.id];
     const pr = c?.model ? progress(c.model) : null;
     const bar = el("div", { class: "bar" }, el("i")); if (pr) bar.firstChild.style.width = pr.pct + "%";
-    nav.append(el("button", { class: "proj" + (current === p.id ? " active" : ""), onclick: () => show(p.id) },
-      el("div", { class: "name" }, el("span", {}, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct + "%" : "…")),
-      bar, updEl(c)));
+    return el("button", { class: "proj" + (child ? " child" : "") + (current === p.id ? " active" : ""), onclick: () => show(p.id) },
+      el("div", { class: "name" }, el("span", { dir: "auto" }, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct + "%" : "…")),
+      bar, updEl(c));
+  };
+  for (const p of tops()) {
+    nav.append(navItem(p, false));
+    const kids = kidsOf(p.id);
+    if (!kids.length) continue;
+    // keep the sub-navigation open while one of its games is shown
+    const open = isOpen(p.id) || kids.some(k => k.id === current);
+    nav.append(el("button", { class: "kids", title: open ? "Hide games" : "Show games", onclick: () => { setOpen(p.id, !open); renderNav(); } },
+      (open ? "▾ " : "▸ ") + `${kids.length} game${kids.length > 1 ? "s" : ""}`));
+    if (open) for (const k of kids) nav.append(navItem(k, true));
   }
 }
 function show(target) {
@@ -345,11 +368,10 @@ function show(target) {
 function renderOverview() {
   const m = $("#main"); m.innerHTML = "";
   m.append(el("div", { class: "ptitle" }, el("h2", {}, "All projects"), el("span", { class: "meta" }, "What's in Now for each project")));
-  const grid = el("div", { class: "overview" });
-  for (const p of projects) {
+  const card = p => {
     const c = cache[p.id];
     const card = el("div", { class: "card", onclick: () => show(p.id) });
-    if (!c?.model) { card.append(el("h4", {}, p.name), el("div", { class: "none" }, c?.error || "Loading…")); grid.append(card); continue; }
+    if (!c?.model) { card.append(el("h4", {}, p.name), el("div", { class: "none" }, c?.error || "Loading…")); return card; }
     const pr = progress(c.model);
     const bar = el("div", { class: "bar" }, el("i")); bar.firstChild.style.width = pr.pct + "%";
     const nowSec = findSec(c.model, "Now") || c.model.sections.find(s => s.lines.some(l => l.kind === "item" && !l.done));
@@ -358,9 +380,15 @@ function renderOverview() {
     if (nowSec && nowSec.title.toLowerCase() !== "now") card.append(el("div", { class: "upd", dir: "auto" }, nowSec.title + ":"));
     if (now.length) card.append(el("ul", {}, ...now.slice(0, 5).map(i => el("li", { dir: "auto" }, i.text))));
     else card.append(el("div", { class: "none" }, "Nothing in Now"));
-    grid.append(card);
+    return card;
+  };
+  const top = tops();
+  m.append(el("div", { class: "overview" }, ...top.map(card)));
+  // one group per project that has sub-projects (the Template's games), in the same order
+  for (const p of top) {
+    const kids = kidsOf(p.id);
+    if (kids.length) m.append(el("div", { class: "group", dir: "auto" }, `${p.name} — games (${kids.length})`), el("div", { class: "overview" }, ...kids.map(card)));
   }
-  m.append(grid);
 }
 function renderBoard() {
   if (!current || current.startsWith("__")) return;
