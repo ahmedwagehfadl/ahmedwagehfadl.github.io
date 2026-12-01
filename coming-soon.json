@@ -1,5 +1,14 @@
 [
  {
+  "slug": "osta-saber",
+  "package": "com.ostasaber.game",
+  "name_en": "الأسطى صابر: رحلة صعود",
+  "name_ar": "الأسطى صابر: رحلة صعود",
+  "live": false,
+  "tagline": "من الحارة… لحد القمة",
+  "short": "من تروسيكل في الحارة لأكبر معلم في البلد. ابدأ رحلة صعود الأسطى صابر!"
+ },
+ {
   "slug": "tuktuk-two-fares",
   "package": "com.AFGaming.TuktukTwoFares",
   "name_en": "Tuk Tuk Two Fares",
