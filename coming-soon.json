@@ -1,0 +1,47 @@
+[
+ {
+  "slug": "tuktuk-two-fares",
+  "package": "com.AFGaming.TuktukTwoFares",
+  "name_en": "Tuk Tuk Two Fares",
+  "name_ar": "مشوارين في توك توك",
+  "live": false,
+  "tagline": "Two seats. One street. Double the fare.",
+  "short": "Drive an Egyptian tuk tuk, fill both seats and chain two fares in one ride!"
+ },
+ {
+  "slug": "harbor-hook",
+  "package": "com.AFGaming.HarborHook",
+  "name_en": "Harbor Hook",
+  "name_ar": "ونش المينا",
+  "live": false,
+  "tagline": "Every load counts",
+  "short": "Swing the crane, load the ship, keep it level and beat the departure whistle!"
+ },
+ {
+  "slug": "last-pharaoh",
+  "package": "com.AFGaming.LastPharaoh",
+  "name_en": "The Last Pharaoh",
+  "name_ar": "آخر فرعون",
+  "live": false,
+  "tagline": "Every name deserves a wall",
+  "short": "Run, vault and hang on real Egyptian temple walls while guards and gods hunt you."
+ },
+ {
+  "slug": "bottlecap-derby",
+  "package": "com.AFGaming.BottlecapDerby",
+  "name_en": "Bottlecap Derby",
+  "name_ar": "دوري الأغطية",
+  "live": false,
+  "tagline": "One flick. One goal. One derby.",
+  "short": "Flick bottle caps, bank the ball off the walls and win the neighbourhood cup!"
+ },
+ {
+  "slug": "clockwork-shift",
+  "package": "com.AFGaming.ClockworkShift",
+  "name_en": "Clockwork Shift",
+  "name_ar": "وردية الزمن",
+  "live": false,
+  "tagline": "Work together with yourself",
+  "short": "Record yourself, rewind and team up with your echoes to deliver every parcel!"
+ }
+]
