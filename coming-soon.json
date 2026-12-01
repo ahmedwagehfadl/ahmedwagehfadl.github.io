@@ -13,7 +13,7 @@
   "package": "com.AFGaming.TuktukTwoFares",
   "name_en": "Tuk Tuk Two Fares",
   "name_ar": "مشوارين في توك توك",
-  "live": false,
+  "live": true,
   "tagline": "Two seats. One street. Double the fare.",
   "short": "Drive an Egyptian tuk tuk, fill both seats and chain two fares in one ride!"
  },
