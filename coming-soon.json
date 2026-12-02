@@ -52,5 +52,14 @@
   "live": true,
   "tagline": "One flick. One goal. One derby.",
   "short": "Flick bottle caps, bank the ball off the walls and win the neighbourhood cup!"
+ },
+ {
+  "slug": "haboob",
+  "package": "com.AFGaming.Haboob",
+  "name_en": "Haboob",
+  "name_ar": "هَبوب",
+  "live": true,
+  "tagline": "Eat the city. Rule the desert.",
+  "short": "Be the sandstorm! Swallow the city, grow huge and outrun bigger storms."
  }
 ]
