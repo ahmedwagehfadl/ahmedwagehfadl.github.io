@@ -18,15 +18,6 @@
   "short": "Drive an Egyptian tuk tuk, fill both seats and chain two fares in one ride!"
  },
  {
-  "slug": "clockwork-shift",
-  "package": "com.AFGaming.ClockworkShift",
-  "name_en": "Clockwork Shift",
-  "name_ar": "وردية الزمن",
-  "live": false,
-  "tagline": "Work together with yourself",
-  "short": "Record yourself, rewind and team up with your echoes to deliver every parcel!"
- },
- {
   "slug": "last-pharaoh",
   "package": "com.AFGaming.LastPharaoh",
   "name_en": "The Last Pharaoh",
@@ -61,5 +52,14 @@
   "live": true,
   "tagline": "Every load counts",
   "short": "Swing the crane, load the ship, keep it level and beat the departure whistle!"
+ },
+ {
+  "slug": "clockwork-shift",
+  "package": "com.AFGaming.ClockworkShift",
+  "name_en": "Clockwork Shift",
+  "name_ar": "وردية الزمن",
+  "live": true,
+  "tagline": "Work together with yourself",
+  "short": "Record yourself, rewind and team up with your echoes to deliver every parcel!"
  }
 ]
