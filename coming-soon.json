@@ -18,15 +18,6 @@
   "short": "Drive an Egyptian tuk tuk, fill both seats and chain two fares in one ride!"
  },
  {
-  "slug": "harbor-hook",
-  "package": "com.AFGaming.HarborHook",
-  "name_en": "Harbor Hook",
-  "name_ar": "ونش المينا",
-  "live": false,
-  "tagline": "Every load counts",
-  "short": "Swing the crane, load the ship, keep it level and beat the departure whistle!"
- },
- {
   "slug": "clockwork-shift",
   "package": "com.AFGaming.ClockworkShift",
   "name_en": "Clockwork Shift",
@@ -61,5 +52,14 @@
   "live": true,
   "tagline": "Eat the city. Rule the desert.",
   "short": "Be the sandstorm! Swallow the city, grow huge and outrun bigger storms."
+ },
+ {
+  "slug": "harbor-hook",
+  "package": "com.AFGaming.HarborHook",
+  "name_en": "Harbor Hook",
+  "name_ar": "ونش المينا",
+  "live": true,
+  "tagline": "Every load counts",
+  "short": "Swing the crane, load the ship, keep it level and beat the departure whistle!"
  }
 ]
