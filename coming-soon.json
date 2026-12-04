@@ -61,5 +61,14 @@
   "live": true,
   "tagline": "Work together with yourself",
   "short": "Record yourself, rewind and team up with your echoes to deliver every parcel!"
+ },
+ {
+  "slug": "koshary-rush",
+  "package": "com.AFGaming.KosharyRush",
+  "name_en": "Koshary Rush",
+  "name_ar": "كشري ساعة الذروة",
+  "live": false,
+  "tagline": "Serve fast, serve hot",
+  "short": "Run a Cairo koshary cart in the rush hour: cook, fry, build and serve fast!"
  }
 ]
