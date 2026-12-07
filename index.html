@@ -439,6 +439,16 @@
         background: linear-gradient(180deg, rgba(6, 9, 13, 0.04) 26%, rgba(6, 9, 13, 0.58) 58%, rgba(6, 9, 13, 0.97) 100%);
       }
 
+      .game-card-page {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+
+      .game-card-page:focus-visible {
+        outline-offset: -4px;
+      }
+
       .game-card-image {
         position: absolute;
         inset: 0;
@@ -449,7 +459,8 @@
         transition: transform 700ms cubic-bezier(0.2, 0.72, 0.2, 1), filter 700ms ease;
       }
 
-      .game-card:hover .game-card-image {
+      .game-card:hover .game-card-image,
+      .game-card:focus-within .game-card-image {
         transform: scale(1.045);
         filter: saturate(1.08);
       }
@@ -512,6 +523,8 @@
       }
 
       .game-link {
+        position: relative;
+        z-index: 2;
         display: inline-flex;
         align-items: center;
         gap: 0.7rem;
@@ -615,48 +628,6 @@
         max-width: 37rem;
         margin: 1.35rem auto 2.5rem;
         color: var(--muted);
-      }
-
-      .platform-pills {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.8rem;
-      }
-
-      .platform-pill {
-        display: inline-flex;
-        min-height: 3.3rem;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.85rem 1.15rem;
-        border: 1px solid var(--line);
-        background: rgba(255, 255, 255, 0.025);
-        font-size: 0.8rem;
-        font-weight: 850;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-
-      .platform-icon {
-        display: grid;
-        width: 1.55rem;
-        height: 1.55rem;
-        place-items: center;
-        border-radius: 50%;
-        color: #0a0d11;
-        background: var(--gold);
-        font-size: 0.7rem;
-        font-weight: 950;
-      }
-
-      .platform-pill-soon {
-        color: rgba(241, 233, 217, 0.55);
-      }
-
-      .platform-pill-soon .platform-icon {
-        color: var(--sand);
-        background: rgba(255, 255, 255, 0.12);
       }
 
       footer {
@@ -878,9 +849,8 @@
         <span class="brand-text">AF Gaming</span>
       </a>
       <nav class="nav-links" aria-label="Main links">
-        <a href="#games">Games</a>
+        <a class="nav-cta" href="#games">Games</a>
         <a href="#studio">Studio</a>
-        <a class="nav-cta" href="#play">Play now</a>
       </nav>
     </header>
 
@@ -930,16 +900,17 @@
       <section class="section" id="games" aria-labelledby="games-title">
         <div class="section-heading reveal">
           <div>
-            <p class="section-kicker">Two worlds. Two ways to play.</p>
+            <p class="section-kicker">AF Gaming catalogue</p>
             <h2 id="games-title">Choose your legend.</h2>
           </div>
           <p class="section-intro">
-            Race for the crown in a living arena, or guide a fallen soul through a mythic ascent.
+            Select a game to see its page, or jump straight to Google Play.
           </p>
         </div>
 
         <div class="games-grid">
           <article class="game-card reveal">
+            <a class="game-card-page" href="/ra-wormates/" aria-labelledby="game-title-ra-wormates"></a>
             <img
               class="game-card-image"
               src="assets/ra-wormates.webp"
@@ -953,7 +924,7 @@
             </div>
             <div class="game-card-content">
               <p class="game-genre">Online arena</p>
-              <h3>Ra Wormates</h3>
+              <h3 id="game-title-ra-wormates">Ra Wormates</h3>
               <p class="game-copy">
                 Grow, outmaneuver rivals, and survive the shifting arena. Every curve can become a trap—and every match crowns a new pharaoh.
               </p>
@@ -969,6 +940,7 @@
           </article>
 
           <article class="game-card reveal">
+            <a class="game-card-page" href="/rise-of-ka/" aria-labelledby="game-title-rise-of-ka"></a>
             <img
               class="game-card-image"
               src="assets/rise-of-ka.webp"
@@ -982,7 +954,7 @@
             </div>
             <div class="game-card-content">
               <p class="game-genre">Mythic adventure</p>
-              <h3>Rise of Ka</h3>
+              <h3 id="game-title-rise-of-ka">Rise of Ka</h3>
               <p class="game-copy">
                 Restore a pharaoh’s lost power, master ascension abilities, face mythic guardians, and uncover the truth behind his final journey.
               </p>
@@ -999,91 +971,99 @@
 
           <!-- COMING-SOON:START -->
           <article class="game-card reveal" data-game="osta-saber">
+            <a class="game-card-page" href="/osta-saber/" aria-labelledby="game-title-osta-saber"></a>
             <img class="game-card-image" src="assets/osta-saber.webp" alt="الأسطى صابر يرفع التروسيكل على العجلة الورانية وطاقيته طايرة" width="1536" height="1024" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Coming soon</span></div>
             <div class="game-card-content" lang="ar" dir="rtl">
               <p class="game-genre">من الحارة… لحد القمة</p>
-              <h3>الأسطى صابر: رحلة صعود</h3>
+              <h3 id="game-title-osta-saber">الأسطى صابر: رحلة صعود</h3>
               <p class="game-copy">من تروسيكل في الحارة لأكبر معلم في البلد. ابدأ رحلة صعود الأسطى صابر!</p>
-              <a class="game-link" href="osta-saber/">Coming soon on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/tuktuk-two-fares/" aria-labelledby="game-title-tuktuk-two-fares"></a>
             <img class="game-card-image" src="assets/tuktuk-two-fares-feature.png" alt="Tuk Tuk Two Fares" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Two seats. One street. Double the fare.</p>
-              <h3>Tuk Tuk Two Fares</h3>
+              <h3 id="game-title-tuktuk-two-fares">Tuk Tuk Two Fares</h3>
               <p class="game-copy">Drive an Egyptian tuk tuk, fill both seats and chain two fares in one ride!</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.TuktukTwoFares" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/harbor-hook/" aria-labelledby="game-title-harbor-hook"></a>
             <img class="game-card-image" src="assets/harbor-hook-feature.png" alt="Harbor Hook" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Every load counts</p>
-              <h3>Harbor Hook</h3>
+              <h3 id="game-title-harbor-hook">Harbor Hook</h3>
               <p class="game-copy">Swing the crane, load the ship, keep it level and beat the departure whistle!</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.HarborHook" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/last-pharaoh/" aria-labelledby="game-title-last-pharaoh"></a>
             <img class="game-card-image" src="assets/last-pharaoh-feature.png" alt="The Last Pharaoh" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Every name deserves a wall</p>
-              <h3>The Last Pharaoh</h3>
+              <h3 id="game-title-last-pharaoh">The Last Pharaoh</h3>
               <p class="game-copy">Run, vault and hang on real Egyptian temple walls as guards and gods hunt you.</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.LastPharaoh" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/bottlecap-derby/" aria-labelledby="game-title-bottlecap-derby"></a>
             <img class="game-card-image" src="assets/bottlecap-derby-feature.png" alt="Bottlecap Derby" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">One flick. One goal. One derby.</p>
-              <h3>Bottlecap Derby</h3>
+              <h3 id="game-title-bottlecap-derby">Bottlecap Derby</h3>
               <p class="game-copy">Flick bottle caps, bank the ball off the walls and win the neighbourhood cup!</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.BottlecapDerby" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/clockwork-shift/" aria-labelledby="game-title-clockwork-shift"></a>
             <img class="game-card-image" src="assets/clockwork-shift-feature.png" alt="Clockwork Shift" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Work together with yourself</p>
-              <h3>Clockwork Shift</h3>
+              <h3 id="game-title-clockwork-shift">Clockwork Shift</h3>
               <p class="game-copy">Record yourself, rewind and team up with your echoes to deliver every parcel!</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.ClockworkShift" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/haboob/" aria-labelledby="game-title-haboob"></a>
             <img class="game-card-image" src="assets/haboob-feature.png" alt="Haboob" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Eat the city. Rule the desert.</p>
-              <h3>Haboob</h3>
+              <h3 id="game-title-haboob">Haboob</h3>
               <p class="game-copy">Be the sandstorm! Swallow the city, grow huge and outrun bigger storms.</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.Haboob" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/koshary-rush/" aria-labelledby="game-title-koshary-rush"></a>
             <img class="game-card-image" src="assets/koshary-rush-feature.png" alt="Koshary Rush" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Serve fast, serve hot</p>
-              <h3>Koshary Rush</h3>
+              <h3 id="game-title-koshary-rush">Koshary Rush</h3>
               <p class="game-copy">Run a Cairo koshary cart in the rush hour: cook, fry, build and serve fast!</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.KosharyRush" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
           </article>
           <article class="game-card reveal">
+            <a class="game-card-page" href="/scarab-storm/" aria-labelledby="game-title-scarab-storm"></a>
             <img class="game-card-image" src="assets/scarab-storm-feature.png" alt="Scarab Storm" width="1024" height="500" loading="lazy" />
             <div class="game-card-top"><span class="game-number">New</span><span class="game-platform">Android</span></div>
             <div class="game-card-content">
               <p class="game-genre">Unleash the storm of Ra</p>
-              <h3>Scarab Storm</h3>
+              <h3 id="game-title-scarab-storm">Scarab Storm</h3>
               <p class="game-copy">Fire golden scarabs, smash cursed mummies and claim the blessings of the gods!</p>
               <a class="game-link" href="https://play.google.com/store/apps/details?id=com.AFGaming.ScarabStorm" target="_blank" rel="noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>
             </div>
@@ -1126,32 +1106,11 @@
         <p class="section-kicker reveal">Enter the worlds</p>
         <h2 class="platform-title reveal" id="platform-title">The journey starts on Android.</h2>
         <p class="platform-copy reveal">
-          Both AF Gaming titles are available on Google Play today. iOS releases are planned for a later chapter.
+          Explore our Android games and find your next one on Google Play.
         </p>
-        <div class="platform-pills reveal">
-          <a
-            class="platform-pill"
-            href="https://play.google.com/store/apps/details?id=com.AFGaming.RaWormates"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span class="platform-icon" aria-hidden="true">▶</span>
-            Ra Wormates
-          </a>
-          <a
-            class="platform-pill"
-            href="https://play.google.com/store/apps/details?id=com.AFGaming.RiseofKaTheLastAscension"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span class="platform-icon" aria-hidden="true">▶</span>
-            Rise of Ka
-          </a>
-          <span class="platform-pill platform-pill-soon">
-            <span class="platform-icon" aria-hidden="true">◈</span>
-            iOS · Coming later
-          </span>
-        </div>
+        <a class="button button-primary reveal" href="#games">
+          Browse all games <span class="button-arrow" aria-hidden="true">↑</span>
+        </a>
       </section>
     </main>
 
@@ -1166,16 +1125,7 @@
           <a href="#top">Back to top</a>
           <a href="/ra-wormates/privacy/">Ra Wormates Privacy</a>
           <a href="/rise-of-ka/privacy/">Rise of Ka Privacy</a>
-          <a
-            href="https://play.google.com/store/apps/details?id=com.AFGaming.RaWormates"
-            target="_blank"
-            rel="noreferrer"
-          >Ra Wormates ↗</a>
-          <a
-            href="https://play.google.com/store/apps/details?id=com.AFGaming.RiseofKaTheLastAscension"
-            target="_blank"
-            rel="noreferrer"
-          >Rise of Ka ↗</a>
+          <a href="#games">Browse all games</a>
         </div>
       </div>
     </footer>
