@@ -79,5 +79,32 @@
   "live": true,
   "tagline": "Unleash the storm of Ra",
   "short": "Fire golden scarabs, smash cursed mummies and claim the blessings of the gods!"
+ },
+ {
+  "slug": "last-breath",
+  "package": "com.AFGaming.LastBreath",
+  "name_en": "Last Breath",
+  "name_ar": "آخر نَفَس",
+  "live": false,
+  "tagline": "Every pick is a way back",
+  "short": "Dive Red Sea wrecks, grab relics and swim them home before your air runs out!"
+ },
+ {
+  "slug": "polarity-yard",
+  "package": "com.AFGaming.PolarityYard",
+  "name_en": "Polarity Yard",
+  "name_ar": "اقلب القُطب",
+  "live": false,
+  "tagline": "Flip the magnet, open the door",
+  "short": "Flip the magnet: pull scrap metal, push it into sockets and dock the battery!"
+ },
+ {
+  "slug": "swapped-masterpiece",
+  "package": "com.AFGaming.SwappedMasterpiece",
+  "name_en": "The Swapped Masterpiece",
+  "name_ar": "مين بدّل اللوحة؟",
+  "live": false,
+  "tagline": "Find the lie. Prove it.",
+  "short": "A painting was swapped. Read the witnesses, find the lie, prove it with a clue."
  }
 ]
