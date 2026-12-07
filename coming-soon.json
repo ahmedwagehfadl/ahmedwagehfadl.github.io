@@ -90,15 +90,6 @@
   "short": "A painting was swapped. Read the witnesses, find the lie, prove it with a clue."
  },
  {
-  "slug": "polarity-yard",
-  "package": "com.AFGaming.PolarityYard",
-  "name_en": "Polarity Yard",
-  "name_ar": "اقلب القُطب",
-  "live": false,
-  "tagline": "Flip the magnet, open the door",
-  "short": "Flip the magnet: pull scrap metal, push it into sockets and dock the battery!"
- },
- {
   "slug": "last-breath",
   "package": "com.AFGaming.LastBreath",
   "name_en": "Last Breath",
@@ -106,5 +97,14 @@
   "live": true,
   "tagline": "Every pick is a way back",
   "short": "Dive Red Sea wrecks, grab relics and swim them home before your air runs out!"
+ },
+ {
+  "slug": "polarity-yard",
+  "package": "com.AFGaming.PolarityYard",
+  "name_en": "Polarity Yard",
+  "name_ar": "اقلب القُطب",
+  "live": true,
+  "tagline": "Hold to pull, let go to shoot",
+  "short": "Hold the magnet to pull scrap, let go to shoot it home and dock the battery!"
  }
 ]
