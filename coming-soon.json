@@ -70,5 +70,14 @@
   "live": true,
   "tagline": "Serve fast, serve hot",
   "short": "Run a Cairo koshary cart in the rush hour: cook, fry, build and serve fast!"
+ },
+ {
+  "slug": "scarab-storm",
+  "package": "com.AFGaming.ScarabStorm",
+  "name_en": "Scarab Storm",
+  "name_ar": "عاصفة الجعران",
+  "live": true,
+  "tagline": "Unleash the storm of Ra",
+  "short": "Fire golden scarabs, smash cursed mummies and claim the blessings of the gods!"
  }
 ]
