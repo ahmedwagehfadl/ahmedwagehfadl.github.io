@@ -81,15 +81,6 @@
   "short": "Fire golden scarabs, smash cursed mummies and claim the blessings of the gods!"
  },
  {
-  "slug": "swapped-masterpiece",
-  "package": "com.AFGaming.SwappedMasterpiece",
-  "name_en": "The Swapped Masterpiece",
-  "name_ar": "مين بدّل اللوحة؟",
-  "live": false,
-  "tagline": "Find the lie. Prove it.",
-  "short": "A painting was swapped. Read the witnesses, find the lie, prove it with a clue."
- },
- {
   "slug": "last-breath",
   "package": "com.AFGaming.LastBreath",
   "name_en": "Last Breath",
@@ -106,5 +97,14 @@
   "live": true,
   "tagline": "Hold to pull, let go to shoot",
   "short": "Hold the magnet to pull scrap, let go to shoot it home and dock the battery!"
+ },
+ {
+  "slug": "swapped-masterpiece",
+  "package": "com.AFGaming.SwappedMasterpiece",
+  "name_en": "The Swapped Masterpiece",
+  "name_ar": "مين بدّل اللوحة؟",
+  "live": true,
+  "tagline": "Find the lie. Prove it.",
+  "short": "A painting was swapped. Read the witnesses, find the lie, prove it with a clue."
  }
 ]
