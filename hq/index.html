@@ -44,7 +44,7 @@ main{flex:1;padding:18px;min-width:0}
 .ptitle{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .ptitle h2{margin:0;font-size:20px}
 .ptitle .meta{color:var(--muted);font-size:12.5px}
-.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px;align-items:start}
 .col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-height:120px}
 .col.over{border-color:var(--gold)}
 .col h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
@@ -65,8 +65,12 @@ main{flex:1;padding:18px;min-width:0}
 .item:hover .del{opacity:1}
 .item .edit{flex:1}
 .raw{color:var(--muted);font-size:12.5px;padding:2px 4px;white-space:pre-wrap}
+.donetab{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 10px;font-size:12px;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:8px}
+.donetab:hover{color:var(--text);border-color:#3a4150}
+.donebox{margin-top:6px}
+.donebox[hidden]{display:none}
 .newrow{margin-bottom:6px}
-.overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer}
 .card:hover{border-color:#3a4150}
 .card h4{margin:0;display:flex;justify-content:space-between}
@@ -258,6 +262,9 @@ async function loadAll() {
 const proj = id => projects.find(p => p.id === id);
 const kidsOf = id => projects.filter(p => p.parent === id);
 const tops = () => projects.filter(p => !p.parent || !proj(p.parent));
+const LS_DONE = "afhq.doneopen.";  // finished-tasks tab open/closed per project + card (closed by default)
+function doneOpen(key) { try { return localStorage.getItem(LS_DONE + key) === "1"; } catch(e) { return false; } }
+function setDoneOpen(key, v) { try { if (v) localStorage.setItem(LS_DONE + key, "1"); else localStorage.removeItem(LS_DONE + key); } catch(e) {} }
 function isOpen(id) { try { return localStorage.getItem(LS_OPEN + id) !== "0"; } catch(e) { return true; } }
 function setOpen(id, v) { try { localStorage.setItem(LS_OPEN + id, v ? "1" : "0"); } catch(e) {} }
 async function loadRepo(p) {
@@ -411,10 +418,28 @@ function renderCol(s) {
   const dn = its.filter(i => i.done).length;
   col.append(el("h3", {}, el("span", { dir: "auto" }, s.title), el("span", { class: "count", title: "done / total" }, s.title.toLowerCase() === "done" || dn === 0 ? its.length : `${dn}/${its.length}`),
     el("button", { class: "icon add", title: "Add task", onclick: () => addRow(list, s.title) }, "+")), list);
+  // finished (struck-through) tasks fold into one small tab at the bottom of the card; an indented note
+  // right under a finished task folds with it. The tab remembers open/closed per project + card.
+  const doneBox = el("div", { class: "donebox" });
+  let lastDone = false;
   s.lines.forEach(l => {
-    if (l.kind === "raw") { if (l.text.trim()) list.append(el("div", { class: "raw", dir: "auto" }, l.text)); return; }
-    list.append(renderItem(l, s.title));
+    if (l.kind === "raw") {
+      if (!l.text.trim()) return;
+      (lastDone && /^\s/.test(l.text) ? doneBox : list).append(el("div", { class: "raw", dir: "auto" }, l.text));
+      return;
+    }
+    lastDone = l.done;
+    (l.done ? doneBox : list).append(renderItem(l, s.title));
   });
+  if (dn) {
+    const key = current + "|" + s.title;
+    const tab = el("button", { class: "donetab" });
+    const paint = open => { doneBox.hidden = !open; tab.textContent = (open ? "▾ " : "▸ ") + `✓ ${dn} done`;
+      tab.title = open ? "Hide finished tasks" : "Show finished tasks"; };
+    paint(doneOpen(key));
+    tab.addEventListener("click", () => { const open = doneBox.hidden; setDoneOpen(key, open); paint(open); });
+    col.append(tab, doneBox);
+  }
   col.addEventListener("dragover", e => { if (!drag) return; e.preventDefault(); col.classList.add("over"); });
   col.addEventListener("dragleave", () => col.classList.remove("over"));
   col.addEventListener("drop", e => {
