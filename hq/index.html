@@ -174,9 +174,9 @@ function parse(text) {
   for (const line of lines) {
     const h = line.match(/^##\s+(.+?)\s*$/);
     if (h) { sec = { title: h[1], lines: [] }; model.sections.push(sec); continue; }
-    const it = line.match(/^\s*[-*]\s+\[( |x|X|~)\]\s?(.*)$/);
+    const it = line.match(/^(\s*)[-*]\s+\[( |x|X|~)\]\s?(.*)$/);
     if (!sec) { model.head.push(line); continue; }
-    if (it) sec.lines.push({ kind: "item", done: /x/i.test(it[1]), prog: it[1] === "~", text: it[2] });
+    if (it) sec.lines.push({ kind: "item", ind: it[1], done: /x/i.test(it[2]), prog: it[2] === "~", text: it[3] });
     else sec.lines.push({ kind: "raw", text: line });
   }
   // a file with its own sections (e.g. phases) keeps them; an empty file gets the standard 4
@@ -188,7 +188,7 @@ function serialize(model) {
   while (head.length && head[head.length - 1].trim() === "") head.pop();
   const out = [head.join("\n")];
   for (const s of model.sections) {
-    const body = s.lines.map(l => l.kind === "item" ? `- [${l.done ? "x" : l.prog ? "~" : " "}] ${l.text}` : l.text);
+    const body = s.lines.map(l => l.kind === "item" ? `${l.ind || ""}- [${l.done ? "x" : l.prog ? "~" : " "}] ${l.text}` : l.text);
     while (body.length && body[body.length - 1].trim() === "") body.pop();
     while (body.length && body[0].trim() === "") body.shift();
     out.push(`## ${s.title}` + (body.length ? "\n" + body.join("\n") : ""));
@@ -197,9 +197,25 @@ function serialize(model) {
 }
 const findSec = (m, t) => m.sections.find(s => s.title.toLowerCase() === t.toLowerCase());
 const items = m => m.sections.flatMap(s => s.lines.filter(l => l.kind === "item"));
+// Progress counts main tasks only. A task with sub-points (indented "- [ ]" lines under it) counts by the share of its
+// sub-points that are done (24 sub-points, 12 done = 0.5 of a task; 6 done = 0.25), nested the same way; a ticked task = 1.
 function progress(m) {
-  const all = items(m), done = all.filter(i => i.done).length, prog = all.filter(i => !i.done && i.prog).length;
-  return { done, prog, total: all.length, pct: all.length ? Math.round(done * 100 / all.length) : 0 };
+  const all = items(m), prog = all.filter(i => !i.done && i.prog).length;
+  let total = 0, done = 0;
+  for (const s of m.sections) {
+    const roots = [], stack = [];
+    for (const l of s.lines) {
+      if (l.kind !== "item") continue;
+      const node = { l, w: (l.ind || "").replace(/\t/g, "    ").length, kids: [] };
+      while (stack.length && stack[stack.length - 1].w >= node.w) stack.pop();
+      (stack.length ? stack[stack.length - 1].kids : roots).push(node);
+      stack.push(node);
+    }
+    const val = n => n.l.done ? 1 : n.kids.length ? n.kids.reduce((a, k) => a + val(k), 0) / n.kids.length : 0;
+    total += roots.length; for (const r of roots) done += val(r);
+  }
+  const shown = Math.round(done * 10) / 10;
+  return { done: shown, prog, total, pct: total ? Math.round(done * 100 / total) : 0 };
 }
 const hasDoneCol = m => !!findSec(m, "Done");
 function locate(m, text) {
