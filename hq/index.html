@@ -201,7 +201,8 @@ const items = m => m.sections.flatMap(s => s.lines.filter(l => l.kind === "item"
 // sub-points that are done (24 sub-points, 12 done = 0.5 of a task; 6 done = 0.25), nested the same way; a ticked task = 1.
 function progress(m) {
   const all = items(m), prog = all.filter(i => !i.done && i.prog).length;
-  let total = 0, done = 0;
+  let total = 0, done = 0, wTotal = 0, wDone = 0;
+  const sizeW = t => { const x = (t || "").match(/\{(S|M|L|XL)\}/); return x ? ({ S: 1, M: 2, L: 4, XL: 8 })[x[1]] : 2; };
   for (const s of m.sections) {
     const roots = [], stack = [];
     for (const l of s.lines) {
@@ -212,10 +213,11 @@ function progress(m) {
       stack.push(node);
     }
     const val = n => n.l.done ? 1 : n.kids.length ? n.kids.reduce((a, k) => a + val(k), 0) / n.kids.length : 0;
-    total += roots.length; for (const r of roots) done += val(r);
+    total += roots.length; for (const r of roots) { const v = val(r), w = sizeW(r.l.text); done += v; wTotal += w; wDone += w * v; }
   }
   const shown = Math.round(done * 10) / 10;
-  return { done: shown, prog, total, pct: total ? Math.round(done * 100 / total) : 0 };
+  // owner 15 Dec 2026 21:01: the % weighs each task by its size tag {S}=1 {M}=2 {L}=4 {XL}=8 (no tag = 2); counts stay task counts
+  return { done: shown, prog, total, pct: wTotal ? Math.round(wDone * 100 / wTotal) : 0 };
 }
 const hasDoneCol = m => !!findSec(m, "Done");
 function locate(m, text) {
