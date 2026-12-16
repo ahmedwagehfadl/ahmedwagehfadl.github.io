@@ -45,7 +45,7 @@ main{flex:1;padding:18px;min-width:0}
 .ptitle h2{margin:0;font-size:20px}
 .ptitle .meta{color:var(--muted);font-size:12.5px}
 .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px;align-items:start}
-.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-height:120px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
 .col.over{border-color:var(--gold)}
 .col h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
 .col h3 .count{background:var(--panel2);border-radius:10px;padding:0 7px;font-size:11.5px}
@@ -93,6 +93,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   nav .proj{min-width:150px;margin:0}
   .item .del{opacity:1}
 }
+/* dynamic layout (owner 16 Dec 2026): every card moves up into the shortest column, nothing waits for the row; see pack() */
+.packed{display:block;position:relative}
+.packed>*{position:absolute;margin:0}
+.item{position:relative}
+.item .progb{padding:0 3px}
+@media (min-width:761px){ .item .del{position:absolute;right:4px;bottom:4px;background:var(--panel2);border-radius:6px;padding:0 6px;pointer-events:none} .item:hover .del{pointer-events:auto} }
 /* "working on it now" (owner 15 Dec 2026): claimed in-progress items, with the machine doing them */
 .active{margin-top:10px;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;background:rgba(212,175,55,.06)}
 .active b{display:block;color:var(--gold);font-size:12.5px;margin-bottom:4px}
@@ -445,7 +451,23 @@ function renderOverview() {
     const kids = kidsOf(p.id);
     if (kids.length) m.append(el("div", { class: "group", dir: "auto" }, `${p.name} — games (${kids.length})`), el("div", { class: "overview" }, ...kids.map(card)));
   }
+  m.querySelectorAll(".overview").forEach(b => packed(b, 380));
 }
+/* Cards keep their order, but each one goes to the column that is shortest so far, right under the card above it.
+   Runs again by itself when a card grows or shrinks (a folded tab, a new task) or the window changes. */
+const packs = new ResizeObserver(es => { for (const b of new Set(es.map(e => e.target.classList.contains("packed") ? e.target : e.target.parentElement))) if (b?.isConnected) pack(b); });
+function pack(box) {
+  const gap = 14, kids = [...box.children], W = box.clientWidth; if (!W || !kids.length) return;
+  const n = Math.max(1, Math.min(kids.length, Math.floor((W + gap) / (Math.min(W, +box.dataset.min) + gap)))), w = (W - gap * (n - 1)) / n;
+  for (const k of kids) if (k.style.width !== w + "px") k.style.width = w + "px";
+  const hs = kids.map(k => k.offsetHeight), ends = Array(n).fill(0);
+  kids.forEach((k, i) => {
+    const c = ends.indexOf(Math.min(...ends));
+    k.style.left = c * (w + gap) + "px"; k.style.top = ends[c] + "px"; ends[c] += hs[i] + gap;
+  });
+  box.style.height = Math.max(...ends) - gap + "px";
+}
+function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); pack(box); packs.observe(box); for (const k of box.children) packs.observe(k); }
 function renderBoard() {
   if (!current || current.startsWith("__")) return;
   const p = proj(current), c = cache[current];
@@ -459,7 +481,7 @@ function renderBoard() {
   const act = activeEl(c.model, 40, 220); if (act) { act.style.marginBottom = "14px"; m.append(act); }
   const board = el("div", { class: "board" });
   c.model.sections.forEach(s => board.append(renderCol(s)));
-  m.append(board);
+  m.append(board); packed(board, 520);
 }
 function renderCol(s) {
   const its = s.lines.filter(l => l.kind === "item");
