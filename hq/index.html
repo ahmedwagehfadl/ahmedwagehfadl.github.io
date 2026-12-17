@@ -215,7 +215,7 @@ const items = m => m.sections.flatMap(s => s.lines.filter(l => l.kind === "item"
 function progress(m) {
   const all = items(m), prog = all.filter(i => !i.done && i.prog).length;
   let total = 0, done = 0, wTotal = 0, wDone = 0;
-  const sizeW = t => { const x = (t || "").match(/\{(S|M|L|XL)\}/); return x ? ({ S: 1, M: 2, L: 4, XL: 8 })[x[1]] : 2; };
+  const sizeW = t => { const x = (t || "").match(/\{(XS|S|M|L|XL)\}/); return x ? ({ XS: 0.1, S: 1, M: 2, L: 4, XL: 8 })[x[1]] : 2; };
   for (const s of m.sections) {
     const roots = [], stack = [];
     for (const l of s.lines) {
@@ -229,7 +229,7 @@ function progress(m) {
     total += roots.length; for (const r of roots) { const v = val(r), w = sizeW(r.l.text); done += v; wTotal += w; wDone += w * v; }
   }
   const shown = Math.round(done * 10) / 10;
-  // owner 15 Dec 2026 21:01: the % weighs each task by its size tag {S}=1 {M}=2 {L}=4 {XL}=8 (no tag = 2); counts stay task counts
+  // owner 15 Dec 2026 21:01: the % weighs each task by its size tag {XS}=0.1 {S}=1 {M}=2 {L}=4 {XL}=8 (no tag = 2); counts stay task counts
   return { done: shown, prog, total, pct: wTotal ? Math.round(wDone * 100 / wTotal) : 0 };
 }
 const hasDoneCol = m => !!findSec(m, "Done");
