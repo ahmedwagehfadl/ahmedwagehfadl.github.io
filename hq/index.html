@@ -230,7 +230,7 @@ function progress(m) {
   }
   const shown = Math.round(done * 10) / 10;
   // owner 15 Dec 2026 21:01: the % weighs each task by its size tag {XS}=0.1 {S}=1 {M}=2 {L}=4 {XL}=8 (no tag = 2); counts stay task counts
-  return { done: shown, prog, total, pct: wTotal ? Math.round(wDone * 100 / wTotal) : 0 };
+  return { done: shown, prog, total, pct: wTotal ? Math.round(wDone * 1000 / wTotal) / 10 : 0 };
 }
 const hasDoneCol = m => !!findSec(m, "Done");
 function locate(m, text) {
@@ -378,7 +378,7 @@ function renderNav() {
     const pr = c?.model ? progress(c.model) : null;
     const bar = el("div", { class: "bar" }, el("i")); if (pr) bar.firstChild.style.width = pr.pct + "%";
     return el("button", { class: "proj" + (child ? " child" : "") + (current === p.id ? " active" : ""), onclick: () => show(p.id) },
-      el("div", { class: "name" }, el("span", { dir: "auto" }, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct + "%" : "…")),
+      el("div", { class: "name" }, el("span", { dir: "auto" }, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct.toFixed(1) + "%" : "…")),
       bar, updEl(c));
   };
   for (const p of tops()) {
@@ -437,7 +437,7 @@ function renderOverview() {
     const bar = el("div", { class: "bar" }, el("i")); bar.firstChild.style.width = pr.pct + "%";
     const nowSec = findSec(c.model, "Now") || c.model.sections.find(s => s.lines.some(l => l.kind === "item" && !l.done));
     const now = (nowSec?.lines || []).filter(l => l.kind === "item" && !l.done);
-    card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct}%`)), bar, updEl(c));
+    card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct.toFixed(1)}%`)), bar, updEl(c));
     const act = activeEl(c.model, 6, 110); if (act) card.append(act);
     if (nowSec && nowSec.title.toLowerCase() !== "now") card.append(el("div", { class: "upd", dir: "auto" }, nowSec.title + ":"));
     if (now.length) card.append(el("ul", {}, ...now.slice(0, 5).map(i => el("li", { dir: "auto" }, i.text))));
@@ -475,7 +475,7 @@ function renderBoard() {
   if (!p) { show("__overview"); return; }
   if (!c?.model) { m.append(el("p", {}, c?.error || "Loading…")); return; }
   const pr = progress(c.model);
-  const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct}%${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
+  const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
   m.append(el("div", { class: "ptitle" }, el("h2", {}, p?.name || current), meta, updEl(c, true)));
   const act = activeEl(c.model, 40, 220); if (act) { act.style.marginBottom = "14px"; m.append(act); }
