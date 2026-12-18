@@ -382,11 +382,13 @@ function forecastEl(p,c,compact=false) {
   const row=el("div",{class:"fc-grid"});
   const metric=(label,value,detail)=>el("div",{class:"fc-metric"},el("span",{},label),el("strong",{dir:"auto"},value),detail?el("small",{},detail):null);
   row.append(metric("التحديث الإنتاجي – توقع مشروط",forecastRange(f.release),f.release?Math.round(f.release.min_minutes/60*10)/10+"–"+Math.round(f.release.max_minutes/60*10)/10+" ساعة · ممكن يمتد عند فشل جديد":"مفيش بيانات كفاية"),
-    metric("إكمال كل التاسكات المتاحة",forecastRange(f.full),f.full?"على أساس سرعة الإنجاز الصافية في آخر 24–72 ساعة":"السرعة غير مستقرة؛ مفيش موعد موثوق"),
-    metric("بوابات المرشح الحالي",passed+"/"+gates.length+" ناجح",failed+" محتاج إصلاح/اختبار صحيح"),
-    metric("باقي التاسكات الرئيسية",String(f.tasks?.open_roots??"—"),"وحدة مجهود تقريبية "+Number(f.tasks?.remaining_units??0).toFixed(1)+" · مستثنى OWNER-TRY"));
+    metric("إكمال كل الشغل (بما فيه بعد النشر)",forecastRange(f.full),f.full?"سرعة آخر 24–72 ساعة؛ مش شرط للنشر":"السرعة غير مستقرة؛ مفيش موعد موثوق"),
+    metric("بوابات المرشح الحالي",passed+"/"+gates.length+" ناجح",failed+" فشل في المرشح · "+(f.release?.prior_red_pending_retest?.length||0)+" إخفاق سابق قيد إعادة الاختبار"),
+    metric("باقي التاسكات الرئيسية",String(f.tasks?.open_roots??"—"),"وحدات مجهود "+Number(f.tasks?.remaining_units??0).toFixed(1)+" · مستثنى OWNER-TRY"),
+    metric("بعد النشر بقرار أحمد",String(f.tasks?.deferred_roots??"—"),"فيديو وتحسينات شكل العالم والعربيات؛ ليست شرط للنشر"));
   box.append(row);
   if(compact) return box;
+  if(f.release?.prior_red_pending_retest?.length) box.append(el("p",{class:"fc-note warn",dir:"auto"},"إخفاقات سابقة لم يثبت إصلاحها: "+f.release.prior_red_pending_retest.join(" · ")));
   if(f.candidate) box.append(el("p",{class:"fc-note",dir:"ltr"},"Candidate "+f.candidate.tag+" · assembly "+String(f.candidate.assembly||"pending").slice(0,12)+" · "+f.candidate.state));
   const names={"Start / production":"البدء / الإنتاج","Controls / mobile":"التحكم / الموبايل","Mission completion":"إكمال المهمة","Save / money":"الحفظ / الفلوس","Online":"الأونلاين","Race":"السباق","Weddings":"الفرح","Endings":"النهايات","Ads / wallet":"الإعلانات / الرصيد","Performance / 600k":"الأداء / 600k","Signed Android / Play / device verification":"Android الموقّع / الجهاز / Play"};
   const states={pass:"نجح",fail:"فشل",invalid:"دليل غير صالح",pending:"لم يثبت"};
@@ -398,7 +400,7 @@ function forecastEl(p,c,compact=false) {
     const detail=reds.map(r=>r.suite+" "+r.ok+"/"+r.checks+" ("+states[r.state]+")").join(" · ");
     const live=d.online && Number.isFinite(Date.parse(d.at)) && Date.now()-Date.parse(d.at)<5400000;
     box.append(el("div",{class:"fc-device",dir:"auto"},(d.device||"Device")+" · "+(live?"متصل":"غير مؤكد / غير متصل")+" · "+(d.at?forecastTime(d.at):"—")+" · "+(l?l.tag+" · "+l.state:"—"),
-        detail?el("small",{dir:"auto"},detail):null));
+        detail?el("small",{dir:"auto"},detail):null, d.previous&&l?.state!=="done"?el("small",{dir:"auto"},"Previous: "+d.previous.tag+" · "+d.previous.records.filter(r=>r.state!=="pass").map(r=>r.suite+" "+r.ok+"/"+r.checks).join(" · ")):null));
   }
   const pace=(f.velocity||[]).map(v=>Math.round(v.hours)+"h: "+Number(v.net_units_per_hour).toFixed(2)+" units/h").join(" · ");
   if(pace) box.append(el("div",{class:"fc-note",dir:"ltr"},"Observed backlog pace: "+pace));
