@@ -106,6 +106,24 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .active .tag{flex:none;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 5px;background:#2a3346;color:#9fc3ff}
 .active .tag.lp{background:#2d3a2a;color:#a6e3a1}
 .active .sub{color:var(--muted)}
+
+/* Evidence and completion estimate; inherits existing HQ design. */
+.forecast{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 14px}
+.forecast h3{margin:0 0 8px;color:var(--text);font-size:15px}
+.forecast.compact{margin:12px 0 5px;padding:10px;background:var(--panel2)}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin:10px 0}
+.fc-metric{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px;min-width:0}
+.fc-metric span,.fc-metric small{display:block;color:var(--muted);font-size:11.5px}
+.fc-metric strong{display:block;color:var(--gold);font-size:15px;margin:5px 0;overflow-wrap:anywhere}
+.fc-note{color:var(--muted);font-size:12px;margin:5px 0}
+.fc-note.warn{color:var(--gold)}
+.fc-gates{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.fc-gate{border:1px solid var(--line);border-radius:6px;padding:4px 7px;font-size:12px;color:var(--muted)}
+.fc-gate.pass{color:var(--teal);border-color:#2a5c51}
+.fc-gate.fail,.fc-gate.invalid{color:var(--red);border-color:#5b3030}
+.fc-device{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.fc-device small{display:block;color:var(--muted);margin:4px 0}
+
 </style>
 </head>
 <body>
@@ -307,6 +325,12 @@ async function loadRepo(p) {
     if (e.status === 404) cache[p.id] = { model: parse("# Tasks\n"), sha: null };
     else throw e;
   }
+  if (isSaber(p)) {
+    try {
+      const file = await getFile(p.repo, "PROJECT_MEMORY/HQ_FORECAST.json");
+      cache[p.id].forecast = JSON.parse(file.text);
+    } catch(e) { cache[p.id].forecastError = true; }
+  }
   // last change of this task file (who/when)
   try {
     const cs = await gh(`/repos/${OWNER}/${p.repo}/commits?path=${encodeURIComponent(p.path)}&sha=main&per_page=1&t=${Date.now()}`);
@@ -330,6 +354,58 @@ function updEl(c, long) {
     long ? `Updated ${ago(c.updated.at)} · ${fullTime(c.updated.at)} · by ${by}` : `Updated ${ago(c.updated.at)}`);
 }
 
+/* ---------- Saber evidence forecast (same-binary, not inventory percent) ---------- */
+const isSaber = p => p?.repo === "YoumietShoghl";
+const forecastTime = iso => new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Vienna", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(iso));
+const forecastRange = b => b?.earliest && b?.latest ? forecastTime(b.earliest) + " – " + forecastTime(b.latest) : "غير متاح";
+function forecastFresh(c, now=Date.now()) {
+  const f=c?.forecast;
+  if (!f || f.schema!==1 || !f.at || !f.tasks_sha || !c.sha || c.sha!==f.tasks_sha) return false;
+  const age=now-Date.parse(f.at);
+  return Number.isFinite(age) && age>=-300000 && age<=5400000;
+}
+function forecastInfo(c) {
+  const f=c?.forecast, fresh=forecastFresh(c);
+  const gates=Array.isArray(f?.gates)?f.gates:[];
+  return {f,fresh,gates,passed:gates.filter(g=>g.state==="pass").length,
+    failed:gates.filter(g=>g.state==="fail"||g.state==="invalid").length};
+}
+function forecastEl(p,c,compact=false) {
+  if (!isSaber(p)) return null;
+  const {f,fresh,gates,passed,failed}=forecastInfo(c);
+  const box=el("section",{class:"forecast"+(compact?" compact":"") ,dir:"rtl"},
+    el("h3",{},"توقع الإنجاز الفعلي"));
+  if(!f) {box.append(el("p",{class:"hint"},"لسه مفيش بيانات توقع. النسبة الحالية تخص التاسكات فقط."));return box;}
+  const chip=el("div",{class:"fc-note"+(!fresh?" warn":"")},!fresh?"بيانات قديمة أو التاسكات اتغيرت — مستني إعادة الحساب.":"آخر فحص: "+forecastTime(f.at)+" (Vienna)");
+  box.append(chip);
+  if (!fresh) return box;
+  const row=el("div",{class:"fc-grid"});
+  const metric=(label,value,detail)=>el("div",{class:"fc-metric"},el("span",{},label),el("strong",{dir:"auto"},value),detail?el("small",{},detail):null);
+  row.append(metric("التحديث الإنتاجي – توقع مشروط",forecastRange(f.release),f.release?Math.round(f.release.min_minutes/60*10)/10+"–"+Math.round(f.release.max_minutes/60*10)/10+" ساعة · ممكن يمتد عند فشل جديد":"مفيش بيانات كفاية"),
+    metric("إكمال كل التاسكات المتاحة",forecastRange(f.full),f.full?"على أساس سرعة الإنجاز الصافية في آخر 24–72 ساعة":"السرعة غير مستقرة؛ مفيش موعد موثوق"),
+    metric("بوابات المرشح الحالي",passed+"/"+gates.length+" ناجح",failed+" محتاج إصلاح/اختبار صحيح"),
+    metric("باقي التاسكات الرئيسية",String(f.tasks?.open_roots??"—"),"وحدة مجهود تقريبية "+Number(f.tasks?.remaining_units??0).toFixed(1)+" · مستثنى OWNER-TRY"));
+  box.append(row);
+  if(compact) return box;
+  if(f.candidate) box.append(el("p",{class:"fc-note",dir:"ltr"},"Candidate "+f.candidate.tag+" · assembly "+String(f.candidate.assembly||"pending").slice(0,12)+" · "+f.candidate.state));
+  const names={"Start / production":"البدء / الإنتاج","Controls / mobile":"التحكم / الموبايل","Mission completion":"إكمال المهمة","Save / money":"الحفظ / الفلوس","Online":"الأونلاين","Race":"السباق","Weddings":"الفرح","Endings":"النهايات","Ads / wallet":"الإعلانات / الرصيد","Performance / 600k":"الأداء / 600k","Signed Android / Play / device verification":"Android الموقّع / الجهاز / Play"};
+  const states={pass:"نجح",fail:"فشل",invalid:"دليل غير صالح",pending:"لم يثبت"};
+  const list=el("div",{class:"fc-gates"});
+  for(const g of gates) list.append(el("span",{class:"fc-gate "+String(g.state),title:(g.required||[]).join(", ")},(names[g.label]||g.label)+" · "+(states[g.state]||g.state)));
+  box.append(list);
+  for(const d of f.devices||[]) {
+    const l=d.latest, records=l?.records||[], reds=records.filter(r=>r.state!=="pass");
+    const detail=reds.map(r=>r.suite+" "+r.ok+"/"+r.checks+" ("+states[r.state]+")").join(" · ");
+    const live=d.online && Number.isFinite(Date.parse(d.at)) && Date.now()-Date.parse(d.at)<5400000;
+    box.append(el("div",{class:"fc-device",dir:"auto"},(d.device||"Device")+" · "+(live?"متصل":"غير مؤكد / غير متصل")+" · "+(d.at?forecastTime(d.at):"—")+" · "+(l?l.tag+" · "+l.state:"—"),
+        detail?el("small",{dir:"auto"},detail):null));
+  }
+  const pace=(f.velocity||[]).map(v=>Math.round(v.hours)+"h: "+Number(v.net_units_per_hour).toFixed(2)+" units/h").join(" · ");
+  if(pace) box.append(el("div",{class:"fc-note",dir:"ltr"},"Observed backlog pace: "+pace));
+  box.append(el("p",{class:"fc-note"},"التوقع يتحدث مع كل دفعة أدلة؛ فشل اختبار يضيف وقت إصلاح وإعادة اختبار مجمعة. لا يشمل وقت مراجعة جوجل أو تجربة المالك. اجتياز Windows لا يعني اجتياز Android، ولا يعتبر تصريح نشر. النافذة تقديرية لو الإصلاح نجح، مش حد أقصى."));
+  return box;
+}
+
 /* ---------- saving ---------- */
 async function save() {
   if (!ops.length || !current || !cache[current]?.model) return;
@@ -345,7 +421,7 @@ async function save() {
       const body = { message: `Tasks: ${summary(pending)} (dashboard)`, content: b64enc(serialize(merged)), branch: "main" };
       if (latest.sha) body.sha = latest.sha;
       const r = await gh(`/repos/${OWNER}/${p.repo}/contents/${p.path}`, { method: "PUT", body: JSON.stringify(body) });
-      cache[id] = { model: merged, sha: r.content.sha, updated: { at: r.commit?.committer?.date || new Date().toISOString(), msg: body.message } };
+      cache[id] = { model: merged, sha: r.content.sha, forecast: cache[id]?.forecast, updated: { at: r.commit?.committer?.date || new Date().toISOString(), msg: body.message } };
       ops = [];
       status("Saved ✓ " + new Date().toLocaleTimeString(), "ok");
       renderNav(); renderBoard();
@@ -437,7 +513,8 @@ function renderOverview() {
     const bar = el("div", { class: "bar" }, el("i")); bar.firstChild.style.width = pr.pct + "%";
     const nowSec = findSec(c.model, "Now") || c.model.sections.find(s => s.lines.some(l => l.kind === "item" && !l.done));
     const now = (nowSec?.lines || []).filter(l => l.kind === "item" && !l.done);
-    card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct.toFixed(1)}%`)), bar, updEl(c));
+    card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct.toFixed(1)}%${isSaber(p)?" tasks":""}`)), bar, updEl(c));
+    const fc=forecastEl(p,c,true); if(fc) card.append(fc);
     const act = activeEl(c.model, 6, 110); if (act) card.append(act);
     if (nowSec && nowSec.title.toLowerCase() !== "now") card.append(el("div", { class: "upd", dir: "auto" }, nowSec.title + ":"));
     if (now.length) card.append(el("ul", {}, ...now.slice(0, 5).map(i => el("li", { dir: "auto" }, i.text))));
@@ -475,9 +552,10 @@ function renderBoard() {
   if (!p) { show("__overview"); return; }
   if (!c?.model) { m.append(el("p", {}, c?.error || "Loading…")); return; }
   const pr = progress(c.model);
-  const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
+  const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${isSaber(p)?" weighted task inventory (not release readiness)":""}${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
   m.append(el("div", { class: "ptitle" }, el("h2", {}, p?.name || current), meta, updEl(c, true)));
+  const fc=forecastEl(p,c); if(fc) m.append(fc);
   const act = activeEl(c.model, 40, 220); if (act) { act.style.marginBottom = "14px"; m.append(act); }
   const board = el("div", { class: "board" });
   c.model.sections.forEach(s => board.append(renderCol(s)));
