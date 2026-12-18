@@ -381,13 +381,14 @@ function forecastEl(p,c,compact=false) {
   if (!fresh) return box;
   const row=el("div",{class:"fc-grid"});
   const metric=(label,value,detail)=>el("div",{class:"fc-metric"},el("span",{},label),el("strong",{dir:"auto"},value),detail?el("small",{},detail):null);
-  row.append(metric("التحديث الإنتاجي – توقع مشروط",forecastRange(f.release),f.release?Math.round(f.release.min_minutes/60*10)/10+"–"+Math.round(f.release.max_minutes/60*10)/10+" ساعة · ممكن يمتد عند فشل جديد":"مفيش بيانات كفاية"),
+  row.append(metric("التحديث الإنتاجي – توقع مشروط",forecastRange(f.release),f.release?Math.round(f.release.min_minutes/60*10)/10+"–"+Math.round(f.release.max_minutes/60*10)/10+" ساعة · لو الاختبارات الحالية والإصلاحات المخططة نجحت":"مفيش بيانات كفاية"),
     metric("إكمال كل الشغل (بما فيه بعد النشر)",forecastRange(f.full),f.full?"سرعة آخر 24–72 ساعة؛ مش شرط للنشر":"السرعة غير مستقرة؛ مفيش موعد موثوق"),
     metric("بوابات المرشح الحالي",passed+"/"+gates.length+" ناجح",failed+" فشل في المرشح · "+(f.release?.prior_red_pending_retest?.length||0)+" إخفاق سابق قيد إعادة الاختبار"),
     metric("باقي التاسكات الرئيسية",String(f.tasks?.open_roots??"—"),"وحدات مجهود "+Number(f.tasks?.remaining_units??0).toFixed(1)+" · مستثنى OWNER-TRY"),
     metric("بعد النشر بقرار أحمد",String(f.tasks?.deferred_roots??"—"),"الفيديو والشكل والصوت وإضافات الغنى والمواسم والمشاركة"));
   box.append(row);
   if(compact) return box;
+  if(f.release?.if_additional_retry) box.append(el("p",{class:"fc-note warn",dir:"auto"},"لو احتجنا دورة إصلاح وإعادة اختبار إضافية: "+forecastRange(f.release.if_additional_retry)+" (توقع مشروط)"));
   if(f.release?.prior_red_pending_retest?.length) box.append(el("p",{class:"fc-note warn",dir:"auto"},"إخفاقات سابقة لم يثبت إصلاحها: "+f.release.prior_red_pending_retest.join(" · ")));
   if(f.candidate) box.append(el("p",{class:"fc-note",dir:"ltr"},"Candidate "+f.candidate.tag+" · assembly "+String(f.candidate.assembly||"pending").slice(0,12)+" · "+f.candidate.state));
   const names={"Start / production":"البدء / الإنتاج","Controls / mobile":"التحكم / الموبايل","Service UI / start arrow":"الخدمات وسهم البداية","Mission variety / Atef":"تنويع المهمات وخطف الزبون","Mission completion":"إكمال المهمة","Save / money":"الحفظ / الفلوس","Online":"الأونلاين","Race":"السباق","Weddings":"الفرح","Endings":"النهايات","Ads / wallet":"الإعلانات / الرصيد","Performance / 600k":"الأداء / 600k","Signed Android / Play / device verification":"Android الموقّع / الجهاز / Play"};
