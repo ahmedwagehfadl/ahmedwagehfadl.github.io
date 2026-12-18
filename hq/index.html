@@ -385,12 +385,12 @@ function forecastEl(p,c,compact=false) {
     metric("إكمال كل الشغل (بما فيه بعد النشر)",forecastRange(f.full),f.full?"سرعة آخر 24–72 ساعة؛ مش شرط للنشر":"السرعة غير مستقرة؛ مفيش موعد موثوق"),
     metric("بوابات المرشح الحالي",passed+"/"+gates.length+" ناجح",failed+" فشل في المرشح · "+(f.release?.prior_red_pending_retest?.length||0)+" إخفاق سابق قيد إعادة الاختبار"),
     metric("باقي التاسكات الرئيسية",String(f.tasks?.open_roots??"—"),"وحدات مجهود "+Number(f.tasks?.remaining_units??0).toFixed(1)+" · مستثنى OWNER-TRY"),
-    metric("بعد النشر بقرار أحمد",String(f.tasks?.deferred_roots??"—"),"فيديو وتحسينات شكل العالم والعربيات؛ ليست شرط للنشر"));
+    metric("بعد النشر بقرار أحمد",String(f.tasks?.deferred_roots??"—"),"الفيديو والشكل والصوت وإضافات الغنى والمواسم والمشاركة"));
   box.append(row);
   if(compact) return box;
   if(f.release?.prior_red_pending_retest?.length) box.append(el("p",{class:"fc-note warn",dir:"auto"},"إخفاقات سابقة لم يثبت إصلاحها: "+f.release.prior_red_pending_retest.join(" · ")));
   if(f.candidate) box.append(el("p",{class:"fc-note",dir:"ltr"},"Candidate "+f.candidate.tag+" · assembly "+String(f.candidate.assembly||"pending").slice(0,12)+" · "+f.candidate.state));
-  const names={"Start / production":"البدء / الإنتاج","Controls / mobile":"التحكم / الموبايل","Mission completion":"إكمال المهمة","Save / money":"الحفظ / الفلوس","Online":"الأونلاين","Race":"السباق","Weddings":"الفرح","Endings":"النهايات","Ads / wallet":"الإعلانات / الرصيد","Performance / 600k":"الأداء / 600k","Signed Android / Play / device verification":"Android الموقّع / الجهاز / Play"};
+  const names={"Start / production":"البدء / الإنتاج","Controls / mobile":"التحكم / الموبايل","Service UI / start arrow":"الخدمات وسهم البداية","Mission variety / Atef":"تنويع المهمات وخطف الزبون","Mission completion":"إكمال المهمة","Save / money":"الحفظ / الفلوس","Online":"الأونلاين","Race":"السباق","Weddings":"الفرح","Endings":"النهايات","Ads / wallet":"الإعلانات / الرصيد","Performance / 600k":"الأداء / 600k","Signed Android / Play / device verification":"Android الموقّع / الجهاز / Play"};
   const states={pass:"نجح",fail:"فشل",invalid:"دليل غير صالح",pending:"لم يثبت"};
   const list=el("div",{class:"fc-gates"});
   for(const g of gates) list.append(el("span",{class:"fc-gate "+String(g.state),title:(g.required||[]).join(", ")},(names[g.label]||g.label)+" · "+(states[g.state]||g.state)));
