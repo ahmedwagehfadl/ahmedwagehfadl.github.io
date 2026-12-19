@@ -124,6 +124,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .fc-device{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
 .fc-device small{display:block;color:var(--muted);margin:4px 0}
 
+.vcDevices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px}
+.vcDevices>div,.vc2 .vcGroup{background:var(--panel2);padding:10px;border-radius:6px;color:var(--gold)}
+.vcDevices b{color:var(--text)}.vcScroll{max-height:58vh;overflow:auto}
+.vc2 table{width:100%;border-spacing:0;text-align:right;font-size:13px;min-width:650px}
+.vc2 th,.vc2 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.vc2 thead th{position:sticky;top:0;background:var(--panel2);z-index:1}
+.vc2 td:last-child{color:var(--muted);max-width:320px}
+.vc2 .go{color:var(--teal)}.vc2 .wait{color:var(--gold)}.vc2 .bad,.vc2 .bad b{color:var(--red)}
+.vc2 summary{cursor:pointer}.vc2 details p{max-width:340px;font-weight:400;overflow-wrap:anywhere}
+.vc2 tbody tr:hover{background:var(--panel2)}
 </style>
 </head>
 <body>
@@ -192,8 +202,8 @@ async function gh(path, opts = {}) {
 const b64dec = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), c => c.charCodeAt(0)));
 const b64enc = s => { const by = new TextEncoder().encode(s); let bin = ""; for (const x of by) bin += String.fromCharCode(x); return btoa(bin); };
 
-async function getFile(repo, file) {
-  const j = await gh(`/repos/${OWNER}/${repo}/contents/${file.split("/").map(encodeURIComponent).join("/")}?ref=main&t=${Date.now()}`);
+async function getFile(repo, file, ref="main") {
+  const j = await gh(`/repos/${OWNER}/${repo}/contents/${file.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}&t=${Date.now()}`);
   return { text: b64dec(j.content), sha: j.sha };
 }
 
@@ -326,6 +336,7 @@ async function loadRepo(p) {
     else throw e;
   }
   if (isSaber(p)) {
+    cache[p.id].live=await saberChecks(p);
     try {
       const file = await getFile(p.repo, "PROJECT_MEMORY/HQ_FORECAST.json");
       cache[p.id].forecast = JSON.parse(file.text);
@@ -358,6 +369,131 @@ function updEl(c, long) {
 const isSaber = p => p?.repo === "YoumietShoghl";
 const forecastTime = iso => new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Vienna", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(iso));
 const forecastRange = b => b?.earliest && b?.latest ? forecastTime(b.earliest) + " – " + forecastTime(b.latest) : "غير متاح";
+// Read-only per-device evidence. Never convert a run into task completion.
+async function saberChecks(p) {
+  return Promise.all(["PC","Ahmed"].map(async device=>{
+    try {
+      const file=await getFile(p.repo,"status.json","astra/hq-live-"+device.toLowerCase());
+      const s=JSON.parse(file.text);
+      if(s.device===device && Array.isArray(s.players) && s.latest?.tag) return s;
+    } catch {}
+    return {device};
+  }));
+}
+const currentCheck = s => Date.now()-Date.parse(s.at) >= -60000 && Date.now()-Date.parse(s.at) < 18*60000;
+const runName = (s,j) => (s.device==="PC"?"الشغل":"أحمد")+" · "+j.tag.replace(/^AS\d{6}/,"");
+function releaseState(key,checks) {
+  const match=n=>key.split(" ").includes(n);
+  const old=[],next=[],live=[];
+  for(const s of checks.filter(currentCheck)){
+    for(const [tag,n] of s.players) if(match(n)) live.push("بيختبر · "+runName(s,{tag}));
+    const j=s.latest;
+    for(const b of [j,s.previous,...(s.extras||[])].filter(Boolean)){
+      for(const r of b.records.filter(r=>match(r.suite))) old.push({s,b,r,time:Date.parse(b.started)||0});
+    }
+    if(j.planned.some(match) && !j.records.some(r=>match(r.suite))){
+      const label=s.building?"بيتبني":j.state==="building"?"البناء غير مؤكد":
+        ["failed","refused"].includes(j.state)?"البناء متوقف":j.state==="done"?"التقرير ناقص":"في الطابور";
+      next.push(label+" · "+runName(s,j));
+    }
+    if(s.waiting?.includes("AS191211BOARD") && ["rideapp","stand","line","orders","resume","perf","alloc"].some(match))
+      next.push("منتظر تحرير القفل · BOARD");
+  }
+  old.sort((a,b)=>b.time-a.time);
+  const last=old[0],r=last?.r;
+  const evidence=last?runName(last.s,last.b)+" · "+(r.state==="pass"?"نجح":r.state==="fail"?"فشل":"ناقص")+" "+r.ok+"/"+r.checks:"";
+  const status=live.join("، ")||next.join("، ")||(r?(r.state==="pass"?"نجح على فرع":r.state==="fail"?"فشل":"تقرير ناقص"):(checks.every(s=>!currentCheck(s))?"الفحص قديم":"مطلوب إثبات"));
+  return {status,evidence,tone:live.length?"go":next.length?"wait":r?.state==="fail"?"bad":"",rank:live.length?0:next.length?1:r?.state==="fail"?2:r?.state==="pass"?4:3};
+}
+const releaseRows=[
+ ["الفرح وتسليم العربية","weddings","خروج العربية الفاضية من الحوش وحفظ الفصل"],
+ ["النهايات والصلح والمواجهة","endings","وصول العربيات والتسوية واستمرار اللعب بعد القرار"],
+ ["انحشار العربيات","wedge","تغطية المسارات كلها ومواضع الأعمدة"],
+ ["مشاوير التطبيق","rideapp","إثبات الركوب والنزول والأجرة والتقييم"],
+ ["طابور الميكروباص","stand","فاصل ٢٥ سم على الأقل أثناء الاقتراب وتحصيل الأجرة"],
+ ["خط الميكروباص","line","تحميل الركاب وإنهاء الخط"],
+ ["زحمة التقاطعات","traffic_level","التحقق من التقرير الكامل وحركة المرور"],
+ ["اتصال الشوارع","street_links","العودة من الطرق الجانبية"],
+ ["القيادة","driving","الاتزان والتصادم والرجوع"],
+ ["الأداء والهدايا","perf perf_streaming","تكلفة الرسم بحد ٦ تمريرات إضافية"],
+ ["الذاكرة ورسم الشارع","alloc alloc_streaming","التحقق من حد ٦٠٠ ألف مثلث"],
+ ["فتح اللعبة","production","تشغيل إعدادات الإنتاج"],
+ ["المقدمة","intro","الانتقال للعب"],
+ ["بداية القصة","story_first","بدء أول مهمة"],
+ ["التعليم وسهم البداية","coach","مكان السهم على المقاسات المختلفة"],
+ ["التحكم","controls","الأزرار والاستجابة"],
+ ["واجهة الموبايل","mobile","التأكد من مقاسات الشاشات"],
+ ["الخدمات","service_hud","الشريط وزر الخدمة وعلامة الإتمام"],
+ ["تخطيط الواجهة","hud_layout","منع تداخل الأزرار"],
+ ["تنويع المهمات","missions_fun","منافسة عاطف وموكب الفرح"],
+ ["خطف الزبون","atef_snatch","٣ اختبارات مستقلة للنتيجة والأجرة"],
+ ["مهمة كاملة","journey","من البداية للتسليم"],
+ ["الطلبات","orders order_seed","بدء الطلب والتحميل"],
+ ["استعادة الطلب","order_resume","استكمال الطلب بعد الفتح"],
+ ["الحفظ والفلوس","resume resume_seed","تثبيت الرصيد والتقدم"],
+ ["فتح حفظ سابق","resume_fresh_process","استعادة من عملية جديدة"],
+ ["أونلاين","online","دخول واستعادة الاتصال"],
+ ["السباق","race_route","نتيجة السباق وصورة عاطف"],
+ ["المكافآت ومحفظة الإعلانات","ads_sim","محاكاة آمنة ومنع تكرار الصرف"],
+ ["الزفة","zaffa","استكمال الموكب"],
+ ["المرور","traffic","التصادم وأولوية الطريق"]
+];
+
+function releaseBoard(c){
+  const checks=c.live||[{device:"PC"},{device:"Ahmed"}];
+  const box=el("section",{class:"forecast vc2",dir:"rtl",lang:"ar"},el("h3",{},"المتبقي لإرسال التحديث ٢"));
+  const grid=el("div",{class:"vcDevices"});
+  for(const s of checks){
+    const j=s.latest,ok=currentCheck(s);
+    const desc=!ok?"مفيش فحص حديث":s.building?"بيتبني":s.players.length?"بيختبر "+s.players.map(a=>a[1]).join(" + "):
+      j.state==="done"?"الدفعة انتهت":j.state==="failed"?"فشلت الدفعة":"مفيش عملية لعب مؤكدة";
+    grid.append(el("div",{class:ok?"":"bad"},el("b",{},(s.device==="PC"?"لاب الشغل":"لاب أحمد")+" · "+desc),
+      el("div",{},s.at?forecastTime(s.at)+" فيينا":"تعذّر جلب التقرير", " · ",el("bdi",{},j?.tag||"—")),
+      ok && s.waiting?.length?el("div",{},"منتظر القفل · "+s.waiting.join(" + ")):null));
+  }
+  box.append(grid,el("p",{class:"fc-note"},"فحص كل ربع ساعة والجهاز متصل. النتيجة تخص الدفعة المكتوبة فقط. النجاح على فرع محتاج تأكيد على نسخة موحّدة قبل الإرسال."));
+  const table=el("table",{},el("thead",{},el("tr",{},...["المهمة","الحالة دلوقتي","آخر دليل","الخطوة المطلوبة"].map(h=>el("th",{scope:"col"},h)))));
+  const body=el("tbody");table.append(body);
+  const row=(name,status,proof,step,tone="")=>body.append(el("tr",{},el("th",{scope:"row"},name),el("td",{class:tone},status),el("td",{},proof||"—"),el("td",{},step)));
+  const work=releaseRows.map(([name,key,step])=>({name,step,...releaseState(key,checks)})).sort((a,b)=>a.rank-b.rank);
+  for(const t of work) row(t.name,t.status,t.evidence,t.step,t.tone);
+  const taskMap={"H-ST6":"endings","H-ST7":"endings","H-ST8":"endings","H-ST9":"endings","FIX-stand-flaky":"stand","NO-WEDGE":"wedge","I-12":"street_links","MISSIONS-FUN":"missions_fun","H-PF1":"perf","H-PF2":"alloc","H-AR3":"alloc","12.9":"hud_layout","13.7":"alloc","PEOPLE-SOLID":"people"};
+  const deferred=new Set(c.forecast?.inventory?.deferred_ids||c.forecast?.tasks?.deferred_ids||[]);
+  const skip="PLAY-VIDEO FINAL-VIDEO LAUNCH-TRAILER FW-REELS STREET-REAL WORLD-BIG ART/REAL W3 W4 W-HARA+ H-MP21 H-ART5 13.5 U8 SABER-FACE 12.8 13.1 13.2 13.4 RICH-1 RICH-3 RICH-4 RICH-5 RICH-6 RICH-7 S-SEASON V-SHAS W-HAMAM-1 K-INV-4 K-SHOT-2 K-SHOT-3 K-SHOT-4 ASSETS RIVAL-RIDER-CLIP H-ART3".split(" ");
+  const group=t=>body.append(el("tr",{},el("th",{colspan:"4",class:"vcGroup"},t)));
+  group("بنود HQ المفتوحة · افتح اسم البند للتفاصيل");
+  let root=null;
+  for(const l of items(c.model)){
+    if(!l.ind) root=null;
+    if(l.done || l.text.includes("OWNER-TRY")) continue;
+    if(l.ind){if(root)root.append(el("p",{dir:"auto"},l.text));continue;}
+    const clean=l.text.replace(/^(\s*(\[[^\]]+\]|\{[A-Z]+\}|\*\*))+\s*/,"");
+    const id=clean.split(/[\s:]/)[0];
+    if(skip.includes(id)||deferred.has(id))continue;
+    root=el("details",{},el("summary",{},el("bdi",{},id)),el("p",{dir:"auto"},l.text));
+    const a=taskMap[id]?releaseState(taskMap[id],checks):null;
+    row(root,a?.status||(l.prog?"قيد العمل":"مفتوح"),a?.evidence||"TASKS.md",clean.slice(id.length).replace(/^[\s:]+/,"").slice(0,86)+"…",a?.tone);
+  }
+  group("التحقق النهائي والتسليم");
+  const final=c.model.head.find(l=>l.startsWith("<!-- VC2-STATUS "))||"";
+  let stages=[]; try { stages=JSON.parse(final.slice("<!-- VC2-STATUS ".length,-4)); } catch {}
+  let i=0;
+  for(const [name,step] of [
+    ["نسخة main واحدة","دمج المراجَع وإثبات كل الاختبارات بنفس البصمة وفحص الأعطال"],
+    ["Android على جهاز","التحقق من التشغيل والحفظ والأداء على موبايل"],
+    ["حزمة AAB الإنتاجية","توقيع وفحص الحزمة ورقم النسخة والبصمة والأصول"],
+    ["الإعلانات والخصوصية","إعدادات UMP والإعلانات والأذونات والأيقونة وبيانات المتجر"],
+    ["حالة Google Play","قراءة المسارات ومقارنة الإصدار والبصمة قبل الرفع"],
+    ["إرسال VC2","إرسال مرة واحدة وتسجيل تأكيد المراجعة"],
+    ["APK لأحمد بالتوازي","مقارنة التوقيع والأصول والإصدار وتسجيل المسار والبصمة"]
+  ]){
+    const stage=stages[i++]||[];
+    row(name,stage[0]||"مطلوب تأكيد",stage[1]||"",step);
+  }
+  box.append(el("div",{class:"vcScroll",tabindex:0},table));
+  return box;
+}
+
 function forecastFresh(c, now=Date.now()) {
   const f=c?.forecast;
   if (!f || f.schema!==1 || !f.at || !f.tasks_sha || !c.sha || c.sha!==f.tasks_sha) return false;
@@ -424,7 +560,7 @@ async function save() {
       const body = { message: `Tasks: ${summary(pending)} (dashboard)`, content: b64enc(serialize(merged)), branch: "main" };
       if (latest.sha) body.sha = latest.sha;
       const r = await gh(`/repos/${OWNER}/${p.repo}/contents/${p.path}`, { method: "PUT", body: JSON.stringify(body) });
-      cache[id] = { model: merged, sha: r.content.sha, forecast: cache[id]?.forecast, updated: { at: r.commit?.committer?.date || new Date().toISOString(), msg: body.message } };
+      cache[id] = { model: merged, sha: r.content.sha, forecast: cache[id]?.forecast, live: cache[id]?.live, updated: { at: r.commit?.committer?.date || new Date().toISOString(), msg: body.message } };
       ops = [];
       status("Saved ✓ " + new Date().toLocaleTimeString(), "ok");
       renderNav(); renderBoard();
@@ -558,6 +694,7 @@ function renderBoard() {
   const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${isSaber(p)?" weighted task inventory (not release readiness)":""}${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
   m.append(el("div", { class: "ptitle" }, el("h2", {}, p?.name || current), meta, updEl(c, true)));
+  if(isSaber(p)) m.append(releaseBoard(c));
   const fc=forecastEl(p,c); if(fc) m.append(fc);
   const act = activeEl(c.model, 40, 220); if (act) { act.style.marginBottom = "14px"; m.append(act); }
   const board = el("div", { class: "board" });
