@@ -382,9 +382,15 @@ async function saberChecks(p) {
 }
 const currentCheck = s => Date.now()-Date.parse(s.at) >= -60000 && Date.now()-Date.parse(s.at) < 18*60000;
 const runName = (s,j) => (s.device==="PC"?"الشغل":"أحمد")+" · "+j.tag.replace(/^AS\d{6}/,"");
-function releaseState(key,checks) {
+function releaseNotes(model) {
+  const marker="<!-- VC2-NOTES ";
+  const line=model.head.find(l=>l.startsWith(marker));
+  if(!line)return {};
+  try {return JSON.parse(line.slice(marker.length,-4))||{};} catch {return {};}
+}
+function releaseState(key,checks,notes={}) {
   const match=n=>key.split(" ").includes(n);
-  const old=[],next=[],live=[];
+  const old=[],next=[],live=[],waiting=[];
   for(const s of checks.filter(currentCheck)){
     for(const [tag,n] of s.players) if(match(n)) live.push("بيختبر · "+runName(s,{tag}));
     const j=s.latest;
@@ -396,14 +402,22 @@ function releaseState(key,checks) {
         ["failed","refused"].includes(j.state)?"البناء متوقف":j.state==="done"?"التقرير ناقص":"في الطابور";
       next.push(label+" · "+runName(s,j));
     }
-    if(s.waiting?.includes("AS191211BOARD") && ["rideapp","stand","line","orders","resume","perf","alloc"].some(match))
-      next.push("منتظر تحرير القفل · BOARD");
+    for(const tag of (s.waiting||[])){
+      const suites=notes.plans?.[tag];
+      if(Array.isArray(suites) && suites.some(match)) waiting.push("منتظر القفل · "+runName(s,{tag}));
+    }
   }
   old.sort((a,b)=>b.time-a.time);
   const last=old[0],r=last?.r;
+  // A subsequent pass on another device cannot erase a failing assembly.
+  const reason=old.filter(x=>x.r.state!=="pass").map(x=>{
+    const why=notes.issues?.[x.b.tag]?.[x.r.suite];
+    return typeof why==="string"?runName(x.s,x.b)+" · "+why:"";
+  }).filter(Boolean).join("، ");
+  if(!next.length)next.push(...waiting);
   const evidence=last?runName(last.s,last.b)+" · "+(r.state==="pass"?"نجح":r.state==="fail"?"فشل":"ناقص")+" "+r.ok+"/"+r.checks:"";
   const status=live.join("، ")||next.join("، ")||(r?(r.state==="pass"?"نجح على فرع":r.state==="fail"?"فشل":"تقرير ناقص"):(checks.every(s=>!currentCheck(s))?"الفحص قديم":"مطلوب إثبات"));
-  return {status,evidence,tone:live.length?"go":next.length?"wait":r?.state==="fail"?"bad":"",rank:live.length?0:next.length?1:r?.state==="fail"?2:r?.state==="pass"?4:3};
+  return {status,evidence,reason,tone:live.length?"go":next.length?"wait":r?.state==="fail"?"bad":"",rank:live.length?0:next.length?1:r?.state==="fail"?2:r?.state==="pass"?4:3};
 }
 const releaseRows=[
  ["الفرح وتسليم العربية","weddings","خروج العربية الفاضية من الحوش وحفظ الفصل"],
@@ -411,6 +425,10 @@ const releaseRows=[
  ["انحشار العربيات","wedge","تغطية المسارات كلها ومواضع الأعمدة"],
  ["مشاوير التطبيق","rideapp","إثبات الركوب والنزول والأجرة والتقييم"],
  ["طابور الميكروباص","stand","فاصل ٢٥ سم على الأقل أثناء الاقتراب وتحصيل الأجرة"],
+ ["اتزان التروسيكل","trike_stability","ثبات المركبة والمقطورة"],
+ ["المسكات والتفاعل","hold","موضع اليد مع الأدوات والخدمات"],
+ ["استعادة الخدمات","services service_loading_seed service_loading_resume service_unloading_seed service_unloading_resume service_paid_resume service_write_failure","استكمال التحميل والتفريغ والحفظ وفشل الكتابة"],
+ ["المشاة","people","التصادم ومرور المشاة"],
  ["خط الميكروباص","line","تحميل الركاب وإنهاء الخط"],
  ["زحمة التقاطعات","traffic_level","التحقق من التقرير الكامل وحركة المرور"],
  ["اتصال الشوارع","street_links","العودة من الطرق الجانبية"],
@@ -452,11 +470,12 @@ function releaseBoard(c){
       ok && s.waiting?.length?el("div",{},"منتظر القفل · "+s.waiting.join(" + ")):null));
   }
   box.append(grid,el("p",{class:"fc-note"},"فحص كل ربع ساعة والجهاز متصل. النتيجة تخص الدفعة المكتوبة فقط. النجاح على فرع محتاج تأكيد على نسخة موحّدة قبل الإرسال."));
-  const table=el("table",{},el("thead",{},el("tr",{},...["المهمة","الحالة دلوقتي","آخر دليل","الخطوة المطلوبة"].map(h=>el("th",{scope:"col"},h)))));
+  const table=el("table",{},el("thead",{},el("tr",{},...["المهمة","الحالة دلوقتي","آخر دليل","سبب التعطّل والخطوة الجاية"].map(h=>el("th",{scope:"col"},h)))));
   const body=el("tbody");table.append(body);
   const row=(name,status,proof,step,tone="")=>body.append(el("tr",{},el("th",{scope:"row"},name),el("td",{class:tone},status),el("td",{},proof||"—"),el("td",{},step)));
-  const work=releaseRows.map(([name,key,step])=>({name,step,...releaseState(key,checks)})).sort((a,b)=>a.rank-b.rank);
-  for(const t of work) row(t.name,t.status,t.evidence,t.step,t.tone);
+  const notes=releaseNotes(c.model);
+  const work=releaseRows.map(([name,key,step])=>({name,step,...releaseState(key,checks,notes)})).sort((a,b)=>a.rank-b.rank);
+  for(const t of work) row(t.name,t.status,t.evidence,t.reason?el("div",{},el("div",{class:"bad"},t.reason),t.step):t.step,t.tone);
   const taskMap={"H-ST6":"endings","H-ST7":"endings","H-ST8":"endings","H-ST9":"endings","FIX-stand-flaky":"stand","NO-WEDGE":"wedge","I-12":"street_links","MISSIONS-FUN":"missions_fun","H-PF1":"perf","H-PF2":"alloc","H-AR3":"alloc","12.9":"hud_layout","13.7":"alloc","PEOPLE-SOLID":"people"};
   const deferred=new Set(c.forecast?.inventory?.deferred_ids||c.forecast?.tasks?.deferred_ids||[]);
   const skip="PLAY-VIDEO FINAL-VIDEO LAUNCH-TRAILER FW-REELS STREET-REAL WORLD-BIG ART/REAL W3 W4 W-HARA+ H-MP21 H-ART5 13.5 U8 SABER-FACE 12.8 13.1 13.2 13.4 RICH-1 RICH-3 RICH-4 RICH-5 RICH-6 RICH-7 S-SEASON V-SHAS W-HAMAM-1 K-INV-4 K-SHOT-2 K-SHOT-3 K-SHOT-4 ASSETS RIVAL-RIDER-CLIP H-ART3".split(" ");
@@ -471,7 +490,7 @@ function releaseBoard(c){
     const id=clean.split(/[\s:]/)[0];
     if(skip.includes(id)||deferred.has(id))continue;
     root=el("details",{},el("summary",{},el("bdi",{},id)),el("p",{dir:"auto"},l.text));
-    const a=taskMap[id]?releaseState(taskMap[id],checks):null;
+    const a=taskMap[id]?releaseState(taskMap[id],checks,notes):null;
     row(root,a?.status||(l.prog?"قيد العمل":"مفتوح"),a?.evidence||"TASKS.md",clean.slice(id.length).replace(/^[\s:]+/,"").slice(0,86)+"…",a?.tone);
   }
   group("التحقق النهائي والتسليم");
