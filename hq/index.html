@@ -733,7 +733,7 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
 const planRef = "astra/saber-next-hq-2012";
 const patchOptions = [
   ["release","الإصدار الحالي","VC2 · أدلة التسليم"],
-  ["next","تحديث المؤجلات","اللعبة وحملة التحديث"],
+  ["next","التحديث الجاي","القاهرة الكبيرة والأفراح والمؤجلات"],
   ["world","العالم والشخصيات","التجول والأماكن والشكل"],
   ["clips","ريلز العالم","كل ميزة والفيلم والشامل"],
   ["premium","المتجر والحساب","مسودة باتش لاحق"],
@@ -748,7 +748,7 @@ const patchExpanded = new Set();
 
 function groupPatches(model) {
   const groups = {next:[],world:[],clips:[],premium:[]};
-  const extras = new Set("12.8 13.1 13.2 13.3 13.4 13.5 ART/REAL U8 H-ART5 H-MP21 W3 W4 WORLD-BIG W-HARA+ K-INV-4 K-INV-5 W-HAMAM-1 V-SHAS S-SEASON PLAY-VIDEO FINAL-VIDEO".split(" "));
+  const extras = new Set("12.8 13.1 13.2 13.3 13.4 13.5 ART/REAL U8 H-ART5 H-MP21 W3 W4 MAP-CAIRO WEDDING-REWORK WORLD-BIG W-HARA+ K-INV-4 K-INV-5 W-HAMAM-1 V-SHAS S-SEASON PLAY-VIDEO FINAL-VIDEO".split(" "));
   const world = new Set("SABER-FACE STREET-REAL NEXT-LIFE GIZA-VISIT SABER-WARDROBE ROAM-UPGRADE SHOP-20".split(" "));
   for (const section of model.sections) {
     const parents=[];
