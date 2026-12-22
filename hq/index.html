@@ -149,6 +149,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .patchRow>div{min-width:0;unicode-bidi:plaintext}
 .patchRow{display:flex;align-items:baseline;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
 .patchRow>span{min-width:42px;font-size:12px;text-align:center;border-radius:5px;background:var(--panel2);color:#bfcbda}
+.hourLog{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 16px}
+.hourLog h3{margin:0 0 8px;font-size:15px}.hourLog h4{margin:14px 0 6px;font-size:13px;color:var(--gold)}
+.hourCard strong{color:var(--teal);font-size:13px}.hourCard ul{margin:4px 0 10px;padding-inline-start:20px;font-size:14px;line-height:1.7}
+.hourCard small,.hourLog summary{color:#bac2ce;font-size:12px}
 .patchRow.done>span{color:var(--teal)}
 .patchRow.working>span{color:var(--gold)}
 @media(max-width:600px){.patchTabs{grid-template-columns:1fr 1fr}.patchTabs button{padding:9px 7px}.patchRow{padding:8px;gap:7px}.patchTabs small{font-size:11px}}
@@ -748,7 +752,7 @@ const patchExpanded = new Set();
 
 function groupPatches(model) {
   const groups = {next:[],world:[],clips:[],premium:[]};
-  const extras = new Set("12.8 13.1 13.2 13.3 13.4 13.5 ART/REAL U8 H-ART5 H-MP21 W3 W4 MAP-CAIRO WEDDING-REWORK WORLD-BIG W-HARA+ K-INV-4 K-INV-5 W-HAMAM-1 V-SHAS S-SEASON PLAY-VIDEO FINAL-VIDEO".split(" "));
+  const extras = new Set("12.8 13.1 13.2 13.3 13.4 13.5 ART/REAL U8 H-ART5 H-MP21 W3 W4 MAP-CAIRO LIVING-JOBS PERF-NEXT WEDDING-REWORK WORLD-BIG W-HARA+ K-INV-4 K-INV-5 W-HAMAM-1 V-SHAS S-SEASON PLAY-VIDEO FINAL-VIDEO".split(" "));
   const world = new Set("SABER-FACE STREET-REAL NEXT-LIFE GIZA-VISIT SABER-WARDROBE ROAM-UPGRADE SHOP-20".split(" "));
   for (const section of model.sections) {
     const parents=[];
@@ -793,6 +797,21 @@ function patchLine(item) {
   return el("div",{class:"patchRow "+state},el("span",{},state==="done"?"تم":state==="working"?"جاري":"مفتوح"),
     el("div",{dir:"auto"},item.label));
 }
+// The hourly log of the next update: PROJECT_MEMORY/NEXT_UPDATE_LOG.json on the plan branch, newest first.
+function hourLog() {
+  const box=el("div",{class:"hourLog"},el("p",{class:"patchHint"},"جاري تحميل تحديث الساعة…"));
+  const when=iso=>new Intl.DateTimeFormat("ar-EG-u-nu-latn",{timeZone:"Europe/Vienna",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(iso));
+  const card=e=>el("div",{class:"hourCard"},
+    ...[["اتعمل",e.done],["شغال دلوقتي",e.now],["بعده",e.next],["محتاج منك",e.need]].filter(([,v])=>v&&v.length).map(([t,v])=>
+      el("div",{},el("strong",{},t),el("ul",{},...v.map(x=>el("li",{dir:"auto"},x))))),
+    el("small",{dir:"auto"},"لاب الشغل: "+(e.pc||"-")+" · لاب أحمد: "+(e.ahmed||"-")));
+  getFile("YoumietShoghl","PROJECT_MEMORY/NEXT_UPDATE_LOG.json",planRef).then(f=>{
+    const log=JSON.parse(f.text); box.innerHTML=""; if(!log.length) return;
+    box.append(el("h3",{},"تحديث كل ساعة · آخر واحد "+when(log[0].at)),card(log[0]));
+    if(log.length>1) box.append(el("details",{},el("summary",{},"الساعات اللي فاتت ("+(log.length-1)+")"),...log.slice(1).map(e=>el("div",{},el("h4",{},when(e.at)),card(e)))));
+  }).catch(()=>{box.innerHTML="";box.append(el("p",{class:"patchHint"},"تعذّر تحميل تحديث الساعة. أعد التحميل."));});
+  return box;
+}
 function renderPatchList(host,c) {
   if(!c.plan){
     host.append(el("p",{class:"patchHint"},"تعذّر تحميل فرع الخطة. راجع صلاحية القراءة أو أعد التحميل. تقدر تفتح الإصدار الحالي أو لوحة main."));
@@ -807,6 +826,7 @@ function renderPatchList(host,c) {
     el("span",{},count(x=>x.line.done)+" تم · "+count(x=>x.line.prog)+" جاري · "+count(x=>!x.line.done&&!x.line.prog)+" مفتوح"),
     el("span",{},patchChoice==="clips"?counted.length+" فكرة · عربي وإنجليزي · للقراءة فقط":"بنود وخطوات · للقراءة فقط"),link);
   host.append(hint);
+  if(patchChoice==="next") host.append(hourLog());
   if(!groups.length) host.append(el("p",{},"مفيش بنود متصنّفة هنا حاليًا."));
   const grid=el("div",{class:"patchGrid"});
   for(const {title,root,rows} of groups) {
