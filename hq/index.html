@@ -744,6 +744,7 @@ const planRef = "astra/saber-next-hq-2012";
 const patchOptions = [
   ["release","الإصدار الحالي","VC2 · أدلة التسليم"],
   ["next","التحديث الجاي","القاهرة الكبيرة والأفراح والمؤجلات"],
+  ["fans","بعد الجاي","طلبات اللاعبين من الريفيوز"],
   ["world","العالم والشخصيات","التجول والأماكن والشكل"],
   ["clips","ريلز العالم","كل ميزة والفيلم والشامل"],
   ["premium","المتجر والحساب","مسودة باتش لاحق"],
@@ -757,7 +758,7 @@ try {
 const patchExpanded = new Set();
 
 function groupPatches(model) {
-  const groups = {next:[],world:[],clips:[],premium:[]};
+  const groups = {next:[],fans:[],world:[],clips:[],premium:[]};
   const extras = new Set("12.8 13.1 13.2 13.3 13.4 13.5 ART/REAL U8 H-ART5 H-MP21 W3 W4 ONE-UPDATE ONE-FLOW REAL-LOOK OPEN-DAY STABLE MAP-CAIRO SWIM LIVING-JOBS PERF-NEXT WEDDING-REWORK WORLD-BIG W-HARA+ K-INV-4 K-INV-5 W-HAMAM-1 V-SHAS S-SEASON PLAY-VIDEO FINAL-VIDEO".split(" "));
   const world = new Set("SABER-FACE STREET-REAL NEXT-LIFE GIZA-VISIT SABER-WARDROBE ROAM-UPGRADE SHOP-20".split(" "));
   for (const section of model.sections) {
@@ -770,7 +771,8 @@ function groupPatches(model) {
       const key=label.split(/[\s:]/)[0];
       const up=parents.at(-1);
       let type=up?.type;
-      if(/^PREMIUM-|^ACCOUNT-/.test(key)) type="premium";
+      if(/^FAN-/.test(key)) type="fans";
+      else if(/^PREMIUM-|^ACCOUNT-/.test(key)) type="premium";
       else if(key==="REEL-PER-FEATURE" || /^WORLD-(?:INDEX|R\d+)$/.test(key) ||
          /^مع تحديث الشكل بعد تحديث المؤجلات|^ريل ٢ يبدأ بآخر لقطة/.test(label)) type="clips";
       else if(world.has(key)) type="world";
