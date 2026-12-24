@@ -155,6 +155,17 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .updBar.small{height:7px;margin:5px 0 0}.updKey{display:flex;gap:16px;flex-wrap:wrap;color:#bac2ce;font-size:12px}.updKey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
 .updGroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 18px;margin-top:12px;align-items:start}.updGroups summary{cursor:pointer}.updGroups summary em{float:left;font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums}
 .updItem{padding:6px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.6}.updItem em{float:left;font-style:normal;color:#bac2ce;font-variant-numeric:tabular-nums;margin-inline-start:10px}
+/* The map of squares (owner 24 Dec 2026 18:21): one square a subject, its size = how much it matters x its work, the bar on top = 0 to 100 % */
+.sq{margin:16px 0 4px;direction:rtl}.sqHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;min-height:36px}.sqHead strong{font-size:16px;color:var(--text)}.sqHead em{font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums}
+.sqTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}.sqTabs button{padding:8px 6px;font-size:13px;line-height:1.4;background:var(--panel)}.sqTabs [aria-pressed=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}.sqTabs small{display:block;font-variant-numeric:tabular-nums;color:#bac2ce}
+.sqMap{position:relative;width:100%;background:#0a0c10;border-radius:4px;overflow:hidden}
+.sqTile{position:absolute;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-radius:2px;color:#fff;text-align:right;overflow:hidden;cursor:pointer}.sqTile:hover{filter:brightness(1.14)}.sqTile:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.sqTile .sqBar{display:block;flex:none;height:9px;background:rgba(0,0,0,.45)}.sqTile .sqBar i{display:block;height:100%;background:#fff}
+.sqTile .sqIn{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.1em;padding:2px 6px;line-height:1.28}.sqTile b{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;overflow-wrap:break-word}.sqTile em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.sqTile.on{box-shadow:inset 0 0 0 3px var(--gold)}.sqTile.on .sqBar{margin:3px 3px 0}
+.sqSay{min-height:44px;margin:8px 0 0;padding:9px 12px;border-radius:6px;background:var(--panel2);font-size:13.5px;line-height:1.7;color:var(--text)}.sqSay b{color:var(--gold)}
+.sqKey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;color:#bac2ce;font-size:12px}.sqKey i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+@media(prefers-reduced-motion:no-preference){.sqTile .sqBar i{transition:width .5s ease-out}}
 .hourLog{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 16px}
 .hourLog h3{margin:0 0 8px;font-size:15px}.hourLog h4{margin:14px 0 6px;font-size:13px;color:var(--gold)}
 .hourCard strong{color:var(--teal);font-size:13px}.hourCard ul{margin:4px 0 10px;padding-inline-start:20px;font-size:14px;line-height:1.7}
@@ -805,6 +816,40 @@ function patchLine(item) {
   return el("div",{class:"patchRow "+state},el("span",{},state==="done"?"تم":state==="working"?"جاري":"مفتوح"),
     el("div",{dir:"auto"},item.label));
 }
+// The map of squares (owner 24 Dec 2026 18:21), like a market heat map: d.topics = [{id,name,imp,ids}], what a topic lacks falls into "حاجات تانية"; d.active = the subjects in work now (gold frame).
+function sqColour(p){return p>=99.5?"#17603f":p>=80?"#2a7350":p>=55?"#6b6a1d":p>=25?"#96551a":"#8b2d2d";}
+function sqLay(list,W,H){   // squarified: big ones first, each row kept as square as it goes
+  const out=[],sum=list.reduce((a,x)=>a+x.v,0); let x=0,y=0,w=W,h=H; const q=list.map(t=>({t,a:t.v/sum*W*H}));
+  while(q.length){const side=Math.min(w,h); let row=[],s=0,best=1/0;
+    while(q.length){const n=q[0].a,s2=s+n,hi=Math.max(...row.map(r=>r.a),n),lo=Math.min(...row.map(r=>r.a),n),worst=Math.max(side*side*hi/(s2*s2),s2*s2/(side*side*lo)); if(worst>best) break; best=worst;s=s2;row.push(q.shift());}
+    const deep=s/side; let at=0; for(const r of row){const len=r.a/deep; out.push(w<h?{t:r.t,x:x+at,y,w:len,h:deep}:{t:r.t,x,y:y+at,w:deep,h:len}); at+=len;}
+    if(w<h){y+=deep;h-=deep;}else{x+=deep;w-=deep;}}
+  return out;
+}
+function squareMap(d,pct){
+  const all=d.groups.flatMap(g=>g.items),by=Object.fromEntries(all.map(i=>[i.id,i])),seen=new Set((d.topics||[]).flatMap(t=>t.ids)),rest=all.filter(i=>!seen.has(i.id)),on=new Set(d.active||[]);
+  const size=(items,imp)=>items.reduce((a,i)=>a+i.w*(i.imp||1),0)*(imp||1), one=i=>({name:i.name,p:pct([i]),v:size([i]),work:i.work,test:i.test,on:on.has(i.id)});
+  const topics=(d.topics||[]).map(t=>({t,items:t.ids.map(k=>by[k]).filter(Boolean)})).filter(t=>t.items.length).concat(rest.length?[{t:{name:"حاجات تانية",imp:1},items:rest}]:[]).map(({t,items})=>({name:t.name,p:pct(items),v:size(items,t.imp),items,on:on.has(t.id)}));
+  const views=[["الأبديت الحالي",topics,pct(all)],["اللي بعده",(d.later?.items||[]).map(one),d.later?pct(d.later.items):0],["طلبات اللاعبين",(d.wishes?.items||[]).map(one),d.wishes?pct(d.wishes.items):0]].filter(v=>v[1].length);
+  let view=0,open=null; const tabs=el("div",{class:"sqTabs"}),head=el("div",{class:"sqHead"}),map=el("div",{class:"sqMap"}),say=el("div",{class:"sqSay",dir:"rtl","aria-live":"polite"}),N=v=>Math.round(v)+"%";
+  const tell=(t)=>{say.innerHTML="";t?say.append(el("b",{},t.name+": "+N(t.p)),t.items?"":" · الشغل "+t.work+"% · الاختبار "+t.test+"%"+(t.p>=99.5?" · خلص واتجرّب":t.work>=100?" · خلص، وناقص اختباره":t.work>0?" · شغالين عليه":" · لسه مابدأش")):say.append(open?"دوس على أي مربع تعرف وصل لفين.":view===0?"دوس على أي موضوع يفتحلك اللي جواه.":"دوس على أي مربع تعرف وصل لفين.");};
+  const draw=()=>{
+    const W=map.clientWidth; if(!W) return; const src=open?open.items.map(one):views[view][1],sum=src.reduce((a,x)=>a+x.v,0),floor=sum*Math.min(.45/src.length,.02),list=src.map(x=>({...x,src:x,v:Math.max(x.v,floor)})).sort((a,b)=>b.v-a.v);
+    const H=Math.round(W<600?Math.min(980,Math.max(320,list.length*(open?46:39))):Math.min(680,Math.max(300,list.length*24+60))); map.style.height=H+"px"; map.innerHTML="";
+    for(const r of sqLay(list,W,H)){
+      const w=r.w-2,h=r.h-2,t=r.t,f=Math.max(10.5,Math.min(25,Math.sqrt(w*h)/(5.2+Math.sqrt(t.name.length)*.72),w/4.6)),room=h-16-f*1.5,lines=Math.max(1,Math.floor(room/(f*1.28)));
+      const tile=el("button",{type:"button",class:"sqTile"+(t.on?" on":""),title:t.name+" "+N(t.p),"aria-label":t.name+"، "+N(t.p)+(t.on?"، شغالين عليه دلوقتي":""),style:`right:${r.x+1}px;top:${r.y+1}px;width:${w}px;height:${h}px;background:${sqColour(t.p)};font-size:${f.toFixed(1)}px`,onclick:()=>{if(t.items){open=t.src;paint();map.scrollIntoView({block:"nearest"});}else tell(t);}},
+        el("span",{class:"sqBar"},el("i",{style:"width:"+t.p.toFixed(1)+"%"})),el("span",{class:"sqIn"},el("b",{style:"-webkit-line-clamp:"+lines},t.name),el("em",{},(t.p>=99.5?"✓ ":"")+N(t.p)))); map.append(tile);
+      const b=tile.querySelector("b"); for(let g=f;g>9.5&&(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1);){g-=.6; tile.style.fontSize=g+"px"; b.style.webkitLineClamp=Math.max(1,Math.floor((h-17-g*1.4)/(g*1.28)));}
+    }};
+  const paint=()=>{
+    tabs.innerHTML="";views.forEach((v,k)=>tabs.append(el("button",{type:"button","aria-pressed":String(k===view),onclick:()=>{view=k;open=null;paint();}},v[0],el("small",{},N(v[2])))));
+    head.innerHTML="";open?head.append(el("button",{type:"button",onclick:()=>{open=null;paint();}},"→ كل المواضيع"),el("strong",{},open.name),el("em",{},N(open.p))):head.append(el("strong",{},"خريطة الشغل"),el("em",{},views[view][1].length+(view?" بند":" موضوع")));
+    tell(open?open:null);draw();};
+  const key=el("div",{class:"sqKey"},...[["#8b2d2d","لسه في الأول"],["#96551a","شغال"],["#6b6a1d","عدّى النص"],["#2a7350","قرب يخلص"],["#17603f","خلص ✓"]].map(([c,t])=>el("span",{},el("i",{style:"background:"+c}),t)),el("span",{},el("i",{style:"box-shadow:inset 0 0 0 2px var(--gold)"}),"شغالين عليه دلوقتي"),el("span",{},"حجم المربع = أهمية الموضوع وحجم شغله"));
+  new ResizeObserver(()=>{if(map.clientWidth!==map._w){map._w=map.clientWidth;draw();}}).observe(map); paint();
+  return el("div",{class:"sq"},tabs,head,map,say,key);
+}
 // The next update's progress bar (owner 22 Dec 2026 20:31): PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json. Gold = done and seen working in a build; teal = done, its check is still to come.
 function updateBar() {
   const box=el("div",{class:"upd"},el("p",{class:"patchHint"},"جاري تحميل نسبة الأبديت…"));
@@ -816,7 +861,8 @@ function updateBar() {
     box.innerHTML="";
     box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الأبديت كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+" بند خلصوا واتجربوا · "+(d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
       bar(all),el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*W(all.filter(i=>i.work>=100&&i.test>=100))/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
-      el("div",{class:"updGroups"},...d.groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":"")))))));
+      squareMap(d,pct),
+      el("details",{class:"updLater"},el("summary",{},"كل البنود بالتفصيل"),el("div",{class:"updGroups"},...d.groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":""))))))));
     [d.later,d.wishes].forEach(u=>{if(u&&u.items.length) box.append(el("details",{class:"updLater"},el("summary",{},el("em",{style:"float:left;font-style:normal;color:var(--gold)"},pct(u.items).toFixed(0)+"%"),el("bdi",{},u.name),bar(u.items,true)),...u.items.map(i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name))));});
   }).catch(()=>{box.innerHTML="";box.append(el("p",{class:"patchHint"},"تعذّر تحميل نسبة الأبديت. أعد التحميل."));});
   return box;
