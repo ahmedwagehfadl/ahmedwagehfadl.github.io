@@ -410,7 +410,7 @@ function updEl(c, long) {
 }
 
 /* ---------- Saber evidence forecast (same-binary, not inventory percent) ---------- */
-const isSaber = p => p?.repo === "YoumietShoghl";
+const isSaber = p => p?.id === "YoumietShoghl"; // his main board only: the Online tab under it is a plain board
 const forecastTime = iso => new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Vienna", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(iso));
 const forecastRange = b => b?.earliest && b?.latest ? forecastTime(b.earliest) + " – " + forecastTime(b.latest) : "غير متاح";
 // Read-only per-device evidence. Never convert a run into task completion.
