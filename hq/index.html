@@ -388,8 +388,8 @@ async function loadRepo(p) {
   }
   // last change of this task file (who/when)
   try {
-    const cs = await gh(`/repos/${OWNER}/${p.repo}/commits?path=${encodeURIComponent(p.path)}&sha=main&per_page=1&t=${Date.now()}`);
-    if (cs[0]) cache[p.id].updated = { at: cs[0].commit.committer.date, msg: cs[0].commit.message.split("\n")[0] };
+    // not waited for: thirteen of these took up to 14 seconds and held the whole page back (24 Dec 2026)
+    gh(`/repos/${OWNER}/${p.repo}/commits?path=${encodeURIComponent(p.path)}&sha=main&per_page=1&t=${Date.now()}`).then(cs => { if (cs[0] && cache[p.id]) { cache[p.id].updated = { at: cs[0].commit.committer.date, msg: cs[0].commit.message.split("\n")[0] }; clearTimeout(loadRepo.t); loadRepo.t = setTimeout(renderNav, 400); } }).catch(() => {});
   } catch (e) {}
 }
 function ago(iso) {
