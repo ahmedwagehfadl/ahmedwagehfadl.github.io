@@ -137,7 +137,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .patchTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;margin:0 0 14px}
 .patchTabs button{text-align:start;padding:10px 12px;line-height:1.55;background:var(--panel)}
 .patchTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
-.patchTabs.titleTabs{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.titleTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:5px;margin:-6px 0 14px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.titleTabs button{padding:7px 6px;text-align:center;line-height:1.5;background:transparent;border-color:transparent}
+.titleTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
+.titleTabs small{display:block;color:#b4bdcc;font-size:11.5px;font-weight:400}
+.titleTabs button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .patchTabs small,.patchBlock small{display:block;color:#b4bdcc;font-size:12px;font-weight:400}
 .patchTabs button:focus-visible,.patchBlock summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .patchHint{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:8px 0 16px;color:#bac2ce;font-size:13px}
@@ -361,6 +365,7 @@ async function loadAll() {
 const proj = id => projects.find(p => p.id === id);
 // One title with several tabs (owner 25 Dec 2026 01:53): a row with a "tab" word is a tab. The first row gives the title (its "name"), the others name that row as their "parent".
 // The list and the overview show the title once, with the work of all its tabs counted together; its page shows the tabs. Every tab stays a file of its own with a link of its own.
+// A title whose "parent" is Saber is not in the list at all: it is one of the tabs of his board, and its own tabs stand under it (owner 25 Dec 2026 01:59: «تجربة الأونلاين»).
 const titleOf = p => p?.tab && proj(p.parent)?.tab ? proj(p.parent) : p;
 const tabsOf = p => projects.filter(x => x.tab && titleOf(x) === titleOf(p));
 const whole = p => {
@@ -369,7 +374,9 @@ const whole = p => {
   if (c.some(x => !x?.model)) return c.find(x => x?.error);
   return { model: { sections: c.flatMap(x => x.model.sections) }, updated: c.map(x => x.updated).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1)[0] };
 };
-const kidsOf = id => projects.filter(p => p.parent === id && titleOf(p) === p);
+const inSaber = p => !!p?.tab && isSaber(proj(titleOf(p).parent));
+const homeOf = p => inSaber(p) ? proj(titleOf(p).parent) : titleOf(p);
+const kidsOf = id => projects.filter(p => p.parent === id && titleOf(p) === p && !inSaber(p));
 const tops = () => projects.filter(p => !p.parent || !proj(p.parent));
 const LS_DONE = "afhq.doneopen.";  // finished-tasks tab open/closed per project + card (closed by default)
 function doneOpen(key) { try { return localStorage.getItem(LS_DONE + key) === "1"; } catch(e) { return false; } }
@@ -669,7 +676,7 @@ function renderNav() {
     const c = whole(p);
     const pr = c?.model ? progress(c.model) : null;
     const bar = el("div", { class: "bar" }, el("i")); if (pr) bar.firstChild.style.width = pr.pct + "%";
-    return el("button", { class: "proj" + (child ? " child" : "") + (titleOf(proj(current)) === p ? " active" : ""), onclick: () => show(p.id) },
+    return el("button", { class: "proj" + (child ? " child" : "") + (homeOf(proj(current)) === p ? " active" : ""), onclick: () => show(p.id) },
       el("div", { class: "name" }, el("span", { dir: "auto" }, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct.toFixed(1) + "%" : "…")),
       bar, updEl(c));
   };
@@ -767,6 +774,7 @@ const patchOptions = [
   ["release","الإصدار الحالي","VC2 · أدلة التسليم"],
   ["next","التحديث الجاي","القاهرة الكبيرة والأفراح والمؤجلات"],
   ["fans","بعد الجاي","طلبات اللاعبين من الريفيوز"],
+  ["online","تجربة الأونلاين","الفكرة وحبايبك والحالات الصعبة"],
   ["world","العالم والشخصيات","التجول والأماكن والشكل"],
   ["clips","ريلز العالم","كل ميزة والفيلم والشامل"],
   ["premium","المتجر والحساب","مسودة باتش لاحق"],
@@ -775,7 +783,7 @@ const patchOptions = [
 let patchChoice = "next";
 try {
   const saved = localStorage.getItem("afhq.saber.patch");
-  if (patchOptions.some(([id])=>id===saved)) patchChoice=saved;
+  if (saved!=="online" && patchOptions.some(([id])=>id===saved)) patchChoice=saved;
 } catch {}
 const patchExpanded = new Set();
 
@@ -928,30 +936,42 @@ function renderPatchList(host,c) {
   }
   host.append(grid);
 }
-function saberTabs(host,c) {
-  const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
+// His bar of tabs. "online" is not a view of TASKS.md: it opens the files of the online title, each editable and saved on its own.
+const onlineTitle = () => projects.find(p => p.tab && titleOf(p) === p && inSaber(p));
+let onlineLast = null;
+function saberBar(chosen) {
+  const options=patchOptions.filter(([id])=>id!=="online"||onlineTitle());
   const bar=el("div",{class:"patchTabs",role:"tablist","aria-label":"باتشات صابر",dir:"rtl",lang:"ar"});
   function select(id){
-    if(id===patchChoice) return;
+    if(id===chosen) return;
     if(document.querySelector(".newrow,.item .edit")) {
       status("احفظ السطر المفتوح أو ألغِ التعديل الأول","err");
       return;
     }
-    patchChoice=id;
-    try{localStorage.setItem("afhq.saber.patch",id)}catch{}
-    renderBoard();
+    if(id==="online") show(proj(onlineLast)?onlineLast:onlineTitle().id);
+    else {
+      const was=patchChoice; patchChoice=id;
+      if(isSaber(proj(current))) renderBoard(); else show(homeOf(proj(current)).id);
+      if(!isSaber(proj(current))) { patchChoice=was; return; }   // he kept his unsaved changes: nothing moves
+      try{localStorage.setItem("afhq.saber.patch",id)}catch{}
+    }
     document.getElementById("p-"+id)?.focus({preventScroll:true});
   }
-  patchOptions.forEach(([id,label,desc],i)=>{
-    const selected=id===patchChoice;
+  options.forEach(([id,label,desc],i)=>{
+    const selected=id===chosen;
     bar.append(el("button",{role:"tab",type:"button",id:"p-"+id,"aria-selected":String(selected),
       "aria-controls":"saberPanel",tabindex:selected?0:-1,onclick:()=>select(id),
       onkeydown:e=>{
-        const last=patchOptions.length-1;
+        const last=options.length-1;
         const to={ArrowLeft:(i+1)%(last+1),ArrowRight:(i+last)%(last+1),Home:0,End:last}[e.key];
-        if(typeof to==="number"){e.preventDefault();select(patchOptions[to][0]);}
+        if(typeof to==="number"){e.preventDefault();select(options[to][0]);}
       }},el("strong",{},label),el("small",{},desc)));
   });
+  return bar;
+}
+function saberTabs(host,c) {
+  const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
+  const bar=saberBar(patchChoice);
   host.append(bar,panel);
   if(patchChoice==="all"){panel.dir="auto";return panel;}
   if(patchChoice==="release"){
@@ -971,11 +991,13 @@ function renderBoard() {
   const pr = progress(c.model);
   const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${isSaber(p)?" main · كل مهام المشروع":""}${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
-  const planning = isSaber(p) && !["all","release"].includes(patchChoice);
-  m.append(el("div", { class: "ptitle" }, el("h2", {}, titleOf(p)?.name || current),
+  const online = inSaber(p), planning = online || isSaber(p) && !["all","release"].includes(patchChoice);
+  if (online) onlineLast = p.id;
+  m.append(el("div", { class: "ptitle" }, el("h2", {}, homeOf(p)?.name || current),
     planning ? null : meta, planning ? null : updEl(c, true)));
+  if (online) m.append(saberBar("online"));
   const tabs = tabsOf(p);
-  if (tabs.length > 1) m.append(el("div", { class: "patchTabs titleTabs", role: "tablist", "aria-label": titleOf(p).name, dir: "rtl", lang: "ar" }, ...tabs.map(t => {
+  if (tabs.length > 1) m.append(el("div", { class: "titleTabs", role: "tablist", "aria-label": titleOf(p).name, dir: "rtl", lang: "ar" }, ...tabs.map(t => {
     const n = cache[t.id]?.model ? progress(cache[t.id].model) : null;
     return el("button", { role: "tab", type: "button", "aria-selected": String(t === p), onclick: () => { if (t !== p) show(t.id); } }, el("strong", {}, t.tab), el("small", {}, n ? `${n.done}/${n.total}` : "…"));
   })));
