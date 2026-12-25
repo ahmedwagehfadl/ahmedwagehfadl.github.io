@@ -137,6 +137,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .patchTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;margin:0 0 14px}
 .patchTabs button{text-align:start;padding:10px 12px;line-height:1.55;background:var(--panel)}
 .patchTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
+.patchTabs.titleTabs{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
 .patchTabs small,.patchBlock small{display:block;color:#b4bdcc;font-size:12px;font-weight:400}
 .patchTabs button:focus-visible,.patchBlock summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .patchHint{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:8px 0 16px;color:#bac2ce;font-size:13px}
@@ -358,7 +359,17 @@ async function loadAll() {
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
 }
 const proj = id => projects.find(p => p.id === id);
-const kidsOf = id => projects.filter(p => p.parent === id);
+// One title with several tabs (owner 25 Dec 2026 01:53): a row with a "tab" word is a tab. The first row gives the title (its "name"), the others name that row as their "parent".
+// The list and the overview show the title once, with the work of all its tabs counted together; its page shows the tabs. Every tab stays a file of its own with a link of its own.
+const titleOf = p => p?.tab && proj(p.parent)?.tab ? proj(p.parent) : p;
+const tabsOf = p => projects.filter(x => x.tab && titleOf(x) === titleOf(p));
+const whole = p => {
+  const c = tabsOf(p).map(x => cache[x.id]);
+  if (c.length < 2) return cache[p.id];
+  if (c.some(x => !x?.model)) return c.find(x => x?.error);
+  return { model: { sections: c.flatMap(x => x.model.sections) }, updated: c.map(x => x.updated).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1)[0] };
+};
+const kidsOf = id => projects.filter(p => p.parent === id && titleOf(p) === p);
 const tops = () => projects.filter(p => !p.parent || !proj(p.parent));
 const LS_DONE = "afhq.doneopen.";  // finished-tasks tab open/closed per project + card (closed by default)
 function doneOpen(key) { try { return localStorage.getItem(LS_DONE + key) === "1"; } catch(e) { return false; } }
@@ -655,10 +666,10 @@ function renderNav() {
   nav.append(el("button", { class: "proj" + (current === "__overview" ? " active" : ""), onclick: () => show("__overview") },
     el("div", { class: "name" }, el("b", {}, "Overview"))));
   const navItem = (p, child) => {
-    const c = cache[p.id];
+    const c = whole(p);
     const pr = c?.model ? progress(c.model) : null;
     const bar = el("div", { class: "bar" }, el("i")); if (pr) bar.firstChild.style.width = pr.pct + "%";
-    return el("button", { class: "proj" + (child ? " child" : "") + (current === p.id ? " active" : ""), onclick: () => show(p.id) },
+    return el("button", { class: "proj" + (child ? " child" : "") + (titleOf(proj(current)) === p ? " active" : ""), onclick: () => show(p.id) },
       el("div", { class: "name" }, el("span", { dir: "auto" }, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct.toFixed(1) + "%" : "…")),
       bar, updEl(c));
   };
@@ -711,7 +722,7 @@ function renderOverview() {
   const m = $("#main"); m.innerHTML = "";
   m.append(el("div", { class: "ptitle" }, el("h2", {}, "All projects"), el("span", { class: "meta" }, "What's in Now for each project")));
   const card = p => {
-    const c = cache[p.id];
+    const c = whole(p);
     const card = el("div", { class: "card", onclick: () => show(p.id) });
     if (!c?.model) { card.append(el("h4", {}, p.name), el("div", { class: "none" }, c?.error || "Loading…")); return card; }
     const pr = progress(c.model);
@@ -961,8 +972,13 @@ function renderBoard() {
   const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${isSaber(p)?" main · كل مهام المشروع":""}${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
   const planning = isSaber(p) && !["all","release"].includes(patchChoice);
-  m.append(el("div", { class: "ptitle" }, el("h2", {}, p?.name || current),
+  m.append(el("div", { class: "ptitle" }, el("h2", {}, titleOf(p)?.name || current),
     planning ? null : meta, planning ? null : updEl(c, true)));
+  const tabs = tabsOf(p);
+  if (tabs.length > 1) m.append(el("div", { class: "patchTabs titleTabs", role: "tablist", "aria-label": titleOf(p).name, dir: "rtl", lang: "ar" }, ...tabs.map(t => {
+    const n = cache[t.id]?.model ? progress(cache[t.id].model) : null;
+    return el("button", { role: "tab", type: "button", "aria-selected": String(t === p), onclick: () => { if (t !== p) show(t.id); } }, el("strong", {}, t.tab), el("small", {}, n ? `${n.done}/${n.total}` : "…"));
+  })));
   if(isSaber(p)){
     const panel=saberTabs(m,c);
     if(!panel) return;
