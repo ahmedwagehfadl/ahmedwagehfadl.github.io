@@ -1,5 +1,5 @@
 google.com, pub-3436377378272044, DIRECT, f08c47fec0942fa0
-facebook.com, 1143561288219900, RESELLER, c3e20eee3f780d68
+facebook.com, 1143561288219900, DIRECT, c3e20eee3f780d68
 improvedigital.com, 2297, RESELLER
 improvedigital.com, 2464, RESELLER
 kidoz.net, 14260, RESELLER, a109366414b7335e
