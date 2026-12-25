@@ -137,7 +137,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .patchTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;margin:0 0 14px}
 .patchTabs button{text-align:start;padding:10px 12px;line-height:1.55;background:var(--panel)}
 .patchTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
-.titleTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:5px;margin:-6px 0 14px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.patchTabs.three{grid-template-columns:repeat(3,1fr)}
+.titleTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:5px;margin:-6px 0 14px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .titleTabs button{padding:7px 6px;text-align:center;line-height:1.5;background:transparent;border-color:transparent}
 .titleTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
 .titleTabs small{display:block;color:#b4bdcc;font-size:11.5px;font-weight:400}
@@ -151,10 +152,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .patchBlock{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow-wrap:anywhere;line-height:1.75}
 .patchBlock[open]{grid-column:1/-1}
 .patchBlock summary{cursor:pointer;padding:12px 16px;color:var(--gold);font-weight:600}
+.patchPart{margin:0 0 12px}.patchPart>summary{cursor:pointer;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:15px;font-weight:600;color:var(--text)}.patchPart>summary b{float:left;color:var(--gold);font-variant-numeric:tabular-nums}
+.patchPart[open]>summary{margin-bottom:10px;border-color:var(--gold)}.patchPart>summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .patchRow>div{min-width:0;unicode-bidi:plaintext}
 .patchRow{display:flex;align-items:baseline;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
 .patchRow>span{min-width:42px;font-size:12px;text-align:center;border-radius:5px;background:var(--panel2);color:#bfcbda}
-.upd{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 16px}
+.updBox{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 16px}
 .updTop{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.updTop b{font-size:34px;color:var(--gold);font-variant-numeric:tabular-nums}.updTop span{color:#bac2ce;font-size:13px}
 .updBar{display:flex;height:16px;border-radius:9px;overflow:hidden;background:var(--panel2);margin:10px 0}.updBar i{display:block;height:100%}.updBar .ok{background:var(--gold)}.updBar .made{background:var(--teal);opacity:.75}
 .updBar.small{height:7px;margin:5px 0 0}.updKey{display:flex;gap:16px;flex-wrap:wrap;color:#bac2ce;font-size:12px}.updKey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
@@ -162,7 +165,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .updItem{padding:6px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.6}.updItem em{float:left;font-style:normal;color:#bac2ce;font-variant-numeric:tabular-nums;margin-inline-start:10px}
 /* The map of squares (owner 24 Dec 2026 18:21): one square a subject, its size = how much it matters x its work, the bar on top = 0 to 100 % */
 .sq{margin:16px 0 4px;direction:rtl}.sqHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;min-height:36px}.sqHead strong{font-size:16px;color:var(--text)}.sqHead em{font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums}
-.sqTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}.sqTabs button{padding:8px 6px;font-size:13px;line-height:1.4;background:var(--panel)}.sqTabs [aria-pressed=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}.sqTabs small{display:block;font-variant-numeric:tabular-nums;color:#bac2ce}
 .sqMap{position:relative;width:100%;background:#0a0c10;border-radius:4px;overflow:hidden}
 .sqTile{position:absolute;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-radius:2px;color:#fff;text-align:right;overflow:hidden;cursor:pointer}.sqTile:hover{filter:brightness(1.14)}.sqTile:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .sqTile .sqBar{display:block;flex:none;height:9px;background:rgba(0,0,0,.45)}.sqTile .sqBar i{display:block;height:100%;background:#fff}
@@ -397,7 +399,8 @@ async function loadRepo(p) {
     const plan=getFile(p.repo,p.path,planRef)
       .then(f=>{entry.plan={model:parse(f.text),sha:f.sha};})
       .catch(()=>{entry.plan=null;});
-    const [live]=await Promise.all([saberChecks(p),plan]);
+    const shares=getFile(p.repo,"PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>{entry.progress=JSON.parse(f.text);}).catch(()=>{entry.progress=null;});
+    const [live]=await Promise.all([saberChecks(p),plan,shares]);
     entry.live=live;
     try {
       const file = await getFile(p.repo, "PROJECT_MEMORY/HQ_FORECAST.json");
@@ -768,30 +771,33 @@ function pack(box) {
   box.style.height = Math.max(...ends) - gap + "px";
 }
 function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); pack(box); packs.observe(box); for (const k of box.children) packs.observe(k); }
-/* Saber patch views are read-only. Only the original main board can create ops. */
+/* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02: the current one, the Gulf after it, online after that).
+   The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
-const patchOptions = [
-  ["release","الإصدار الحالي","VC2 · أدلة التسليم"],
-  ["next","التحديث الجاي","القاهرة الكبيرة والأفراح والمؤجلات"],
-  ["fans","بعد الجاي","طلبات اللاعبين من الريفيوز"],
-  ["online","تجربة الأونلاين","الفكرة وحبايبك والحالات الصعبة"],
-  ["world","العالم والشخصيات","التجول والأماكن والشكل"],
-  ["clips","ريلز العالم","كل ميزة والفيلم والشامل"],
-  ["premium","المتجر والحساب","مسودة باتش لاحق"],
-  ["all","كل مهام main","اللوحة الأصلية والتعديل"]
+const patches = [
+  {id:"now",name:"الحالي",about:"القاهرة الكبيرة",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
+  {id:"gulf",name:"اللي جاي",about:"الخليج",views:[["gulf","التقدم"],["gulfTasks","المهام"],["fans","طلبات اللاعبين"]]},
+  {id:"online",name:"اللي بعده",about:"تجربة الأونلاين"}   // its tabs are files of their own, see onlineTitle()
 ];
-let patchChoice = "next";
+const patchOf = view => patches.find(x => x.views?.some(([id]) => id === view));
+let patchChoice = "progress";   // the view that is open
+const patchLast = {};           // the view he had open last in each patch
 try {
   const saved = localStorage.getItem("afhq.saber.patch");
-  if (saved!=="online" && patchOptions.some(([id])=>id===saved)) patchChoice=saved;
+  if (patchOf(saved)) patchChoice=saved;
 } catch {}
 const patchExpanded = new Set();
+// The share of a patch that is done, as PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json counts it
+const doneShare = (items,test) => { const w=items.reduce((a,i)=>a+i.w,0); return w?items.reduce((a,i)=>a+i.w*((1-test)*i.work+test*i.test),0)/w:0; };
 
+// Which patch a task of the plan belongs to: the section it stands in decides, and what is in no section of a later patch is the current one.
+// Of the current patch only what is still to do is listed; everything finished is under "التقدم" and on the main board.
 function groupPatches(model) {
-  const groups = {next:[],fans:[],world:[],clips:[],premium:[]};
-  const extras = new Set("12.8 13.1 13.2 13.3 13.4 13.5 ART/REAL U8 H-ART5 H-MP21 W3 W4 ONE-UPDATE ONE-FLOW REAL-LOOK OPEN-DAY STABLE MAP-CAIRO SWIM LIVING-JOBS PERF-NEXT WEDDING-REWORK WORLD-BIG W-HARA+ K-INV-4 K-INV-5 W-HAMAM-1 V-SHAS S-SEASON PLAY-VIDEO FINAL-VIDEO".split(" "));
-  const world = new Set("SABER-FACE STREET-REAL NEXT-LIFE GIZA-VISIT SABER-WARDROBE ROAM-UPGRADE SHOP-20".split(" "));
+  const groups = {tasks:[],gulfTasks:[],fans:[],clips:[]};
+  const clip=(key,label,top)=>key==="REEL-PER-FEATURE" || /^WORLD-(?:INDEX|R\d+)$/.test(key) ||
+    /^مع تحديث الشكل بعد تحديث المؤجلات|^ريل ٢ يبدأ بآخر لقطة/.test(label) || top && /REELS|TRAILER|^(?:PLAY|FINAL)-VIDEO\b|-CLIP$/.test(key);
   for (const section of model.sections) {
+    const home=/^الأبديت الأساسي اللي بعد الحالي|^مسودة باتش مستقل/.test(section.title)?"gulfTasks":/^طلبات ومشاكل العملاء/.test(section.title)?"fans":"tasks";
     const parents=[];
     for (const line of section.lines) {
       if(line.kind!=="item") continue;
@@ -800,16 +806,9 @@ function groupPatches(model) {
       const label=line.text.replace(/^(?:(?:\[[^\]]+\]|\{[A-Z]+\}|\*\*)\s*)+/,"");
       const key=label.split(/[\s:]/)[0];
       const up=parents.at(-1);
-      let type=up?.type;
-      if(/^FAN-/.test(key)) type="fans";
-      else if(/^PREMIUM-|^ACCOUNT-/.test(key)) type="premium";
-      else if(key==="REEL-PER-FEATURE" || /^WORLD-(?:INDEX|R\d+)$/.test(key) ||
-         /^مع تحديث الشكل بعد تحديث المؤجلات|^ريل ٢ يبدأ بآخر لقطة/.test(label)) type="clips";
-      else if(world.has(key)) type="world";
-      else if(!up && (extras.has(key)||/^(RICH-|K-SHOT-|UPDATE-REELS)/.test(key))) type="next";
+      const type=clip(key,label,!up&&home==="tasks")?"clips":up?up.type:key==="CITY-2"?"gulfTasks":home;
       const item={type,depth,key,label,line};
       parents.push(item);
-      if(!type) continue;
       if (/^WORLD-R\d+$/.test(key)) {
         const n=Number(key.slice(7));
         const title=n<=6?"الشخصيات والتوكتوك":n<=18?"الأهرامات وأبو الهول":n<=22?"التجول والحفظ":n<=33?"النيل والممشى":n<=43?"العزبة والخدمات والشغل":n<=53?"اللبس والثراء والسفر":n===54?"الريل الشامل":"إضافات أخرى";
@@ -828,8 +827,12 @@ function groupPatches(model) {
       }
     }
   }
+  const left=g=>[g.root,...g.rows].some(i=>!i.line.done), draft=g=>g.root.key==="PREMIUM-DRAFT";
+  groups.gulfTasks.sort((a,b)=>draft(a)-draft(b));   // the old draft of the shop after the plan itself
+  groups.tasks=groups.tasks.filter(left); groups.clips=groups.clips.filter(left);
   return groups;
 }
+const planGroups = c => c.plan.groups ||= groupPatches(c.plan.model);   // once for each reading of the plan
 function patchLine(item) {
   const state=item.line.done?"done":item.line.prog?"working":"open";
   return el("div",{class:"patchRow "+state},el("span",{},state==="done"?"تم":state==="working"?"جاري":"مفتوح"),
@@ -845,15 +848,15 @@ function sqLay(list,W,H){   // squarified: big ones first, each row kept as squa
     if(w<h){y+=deep;h-=deep;}else{x+=deep;w-=deep;}}
   return out;
 }
-function squareMap(d,pct){
+function squareMap(d,pct,patch){
   const all=d.groups.flatMap(g=>g.items),by=Object.fromEntries(all.map(i=>[i.id,i])),seen=new Set((d.topics||[]).flatMap(t=>t.ids)),rest=all.filter(i=>!seen.has(i.id)),on=new Set(d.active||[]);
   const size=(items,imp)=>items.reduce((a,i)=>a+i.w*(i.imp||1),0)*(imp||1), one=i=>({name:i.name,p:pct([i]),v:size([i]),work:i.work,test:i.test,on:on.has(i.id)});
   const topics=(d.topics||[]).map(t=>({t,items:t.ids.map(k=>by[k]).filter(Boolean)})).filter(t=>t.items.length).concat(rest.length?[{t:{name:"حاجات تانية",imp:1},items:rest}]:[]).map(({t,items})=>({name:t.name,p:pct(items),v:size(items,t.imp),items,on:on.has(t.id)}));
-  const views=[["الأبديت الحالي",topics,pct(all)],["اللي بعده",(d.later?.items||[]).map(one),d.later?pct(d.later.items):0],["طلبات اللاعبين",(d.wishes?.items||[]).map(one),d.wishes?pct(d.wishes.items):0]].filter(v=>v[1].length);
-  let view=0,open=null; const tabs=el("div",{class:"sqTabs"}),head=el("div",{class:"sqHead"}),map=el("div",{class:"sqMap"}),say=el("div",{class:"sqSay",dir:"rtl","aria-live":"polite"}),N=v=>Math.round(v)+"%";
-  const tell=(t)=>{say.innerHTML="";t?say.append(el("b",{},t.name+": "+N(t.p)),t.items?"":" · الشغل "+t.work+"% · الاختبار "+t.test+"%"+(t.p>=99.5?" · خلص واتجرّب":t.work>=100?" · خلص، وناقص اختباره":t.work>0?" · شغالين عليه":" · لسه مابدأش")):say.append(open?"دوس على أي مربع تعرف وصل لفين.":view===0?"دوس على أي موضوع يفتحلك اللي جواه.":"دوس على أي مربع تعرف وصل لفين.");};
+  const topical=patch!=="gulf", shown=topical?topics:(d.later?.items||[]).map(one);
+  let open=null; const head=el("div",{class:"sqHead"}),map=el("div",{class:"sqMap"}),say=el("div",{class:"sqSay",dir:"rtl","aria-live":"polite"}),N=v=>Math.round(v)+"%";
+  const tell=(t)=>{say.innerHTML="";t?say.append(el("b",{},t.name+": "+N(t.p)),t.items?"":" · الشغل "+t.work+"% · الاختبار "+t.test+"%"+(t.p>=99.5?" · خلص واتجرّب":t.work>=100?" · خلص، وناقص اختباره":t.work>0?" · شغالين عليه":" · لسه مابدأش")):say.append(!open&&topical?"دوس على أي موضوع يفتحلك اللي جواه.":"دوس على أي مربع تعرف وصل لفين.");};
   const draw=()=>{
-    const W=map.clientWidth; if(!W) return; const src=open?open.items.map(one):views[view][1],sum=src.reduce((a,x)=>a+x.v,0),floor=sum*Math.min(.45/src.length,.02),list=src.map(x=>({...x,src:x,v:Math.max(x.v,floor)})).sort((a,b)=>b.v-a.v);
+    const W=map.clientWidth; if(!W) return; const src=open?open.items.map(one):shown,sum=src.reduce((a,x)=>a+x.v,0),floor=sum*Math.min(.45/src.length,.02),list=src.map(x=>({...x,src:x,v:Math.max(x.v,floor)})).sort((a,b)=>b.v-a.v);
     const H=Math.round(W<600?Math.min(980,Math.max(320,list.length*(open?46:39))):Math.min(680,Math.max(300,list.length*24+60))); map.style.height=H+"px"; map.innerHTML="";
     for(const r of sqLay(list,W,H)){
       const w=r.w-2,h=r.h-2,t=r.t,f=Math.max(10.5,Math.min(25,Math.sqrt(w*h)/(5.2+Math.sqrt(t.name.length)*.72),w/4.6)),room=h-16-f*1.5,lines=Math.max(1,Math.floor(room/(f*1.28)));
@@ -862,27 +865,27 @@ function squareMap(d,pct){
       const b=tile.querySelector("b"); for(let g=f;g>9.5&&(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1);){g-=.6; tile.style.fontSize=g+"px"; b.style.webkitLineClamp=Math.max(1,Math.floor((h-17-g*1.4)/(g*1.28)));}
     }};
   const paint=()=>{
-    tabs.innerHTML="";views.forEach((v,k)=>tabs.append(el("button",{type:"button","aria-pressed":String(k===view),onclick:()=>{view=k;open=null;paint();}},v[0],el("small",{},N(v[2])))));
-    head.innerHTML="";open?head.append(el("button",{type:"button",onclick:()=>{open=null;paint();}},"→ كل المواضيع"),el("strong",{},open.name),el("em",{},N(open.p))):head.append(el("strong",{},"خريطة الشغل"),el("em",{},views[view][1].length+(view?" بند":" موضوع")));
+    head.innerHTML="";open?head.append(el("button",{type:"button",onclick:()=>{open=null;paint();}},"→ كل المواضيع"),el("strong",{},open.name),el("em",{},N(open.p))):head.append(el("strong",{},"خريطة الشغل"),el("em",{},shown.length+(topical?" موضوع":" بند")));
     tell(open?open:null);draw();};
   const key=el("div",{class:"sqKey"},...[["#8b2d2d","لسه في الأول"],["#96551a","شغال"],["#6b6a1d","عدّى النص"],["#2a7350","قرب يخلص"],["#17603f","خلص ✓"]].map(([c,t])=>el("span",{},el("i",{style:"background:"+c}),t)),el("span",{},el("i",{style:"box-shadow:inset 0 0 0 2px var(--gold)"}),"شغالين عليه دلوقتي"),el("span",{},"حجم المربع = أهمية الموضوع وحجم شغله"));
   new ResizeObserver(()=>{if(map.clientWidth!==map._w){map._w=map.clientWidth;draw();}}).observe(map); paint();
-  return el("div",{class:"sq"},tabs,head,map,say,key);
+  return el("div",{class:"sq"},head,map,say,key);
 }
-// The next update's progress bar (owner 22 Dec 2026 20:31): PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json. Gold = done and seen working in a build; teal = done, its check is still to come.
-function updateBar() {
-  const box=el("div",{class:"upd"},el("p",{class:"patchHint"},"جاري تحميل نسبة الأبديت…"));
-  getFile("YoumietShoghl","PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>{
-    const d=JSON.parse(f.text), T=d.test_share, all=d.groups.flatMap(g=>g.items), W=x=>x.reduce((a,i)=>a+i.w,0);
-    const ok=x=>100*x.reduce((a,i)=>a+i.w*Math.min(i.work,i.test)/100,0)/W(x), pct=x=>100*x.reduce((a,i)=>a+i.w*((1-T)*i.work+T*i.test)/100,0)/W(x);
+// The progress of a patch (owner 22 Dec 2026 20:31): PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json, "groups" = the current one, "later" = the Gulf one. Gold = done and seen working in a build; teal = done, its check is still to come.
+function updateBar(patch) {
+  const box=el("div",{class:"updBox"},el("p",{class:"patchHint"},"جاري تحميل نسبة الأبديت…"));
+  const read=cache.YoumietShoghl?.progress;   // read with his board a moment ago
+  (read?Promise.resolve(read):getFile("YoumietShoghl","PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>JSON.parse(f.text))).then(d=>{
+    const T=d.test_share, gulf=patch==="gulf", groups=gulf?[{name:"كل البنود",items:d.later?.items||[]}]:d.groups, all=groups.flatMap(g=>g.items), W=x=>x.reduce((a,i)=>a+i.w,0)||1;
+    const ok=x=>100*x.reduce((a,i)=>a+i.w*Math.min(i.work,i.test)/100,0)/W(x), pct=x=>doneShare(x,T);
     const bar=(x,small)=>{const p=pct(x),g=Math.min(p,ok(x)); return el("div",{class:"updBar"+(small?" small":""),role:"progressbar","aria-valuenow":Math.round(p),"aria-valuemin":0,"aria-valuemax":100},el("i",{class:"ok",style:"width:"+g+"%"}),el("i",{class:"made",style:"width:"+(p-g)+"%"}));};
-    const day=new Date(Date.now()-864e5), h=d.history||[], old=[...h].reverse().find(x=>new Date(x.at)<day)||h[0], step=old?pct(all)-old.pct:0;
-    box.innerHTML="";
-    box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الأبديت كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+" بند خلصوا واتجربوا · "+(d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
-      bar(all),el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*W(all.filter(i=>i.work>=100&&i.test>=100))/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
-      squareMap(d,pct),
-      el("details",{class:"updLater"},el("summary",{},"كل البنود بالتفصيل"),el("div",{class:"updGroups"},...d.groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":""))))))));
-    [d.later,d.wishes].forEach(u=>{if(u&&u.items.length) box.append(el("details",{class:"updLater"},el("summary",{},el("em",{style:"float:left;font-style:normal;color:var(--gold)"},pct(u.items).toFixed(0)+"%"),el("bdi",{},u.name),bar(u.items,true)),...u.items.map(i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name))));});
+    const day=new Date(Date.now()-864e5), h=gulf?[]:d.history||[], old=[...h].reverse().find(x=>new Date(x.at)<day)||h[0], step=old?pct(all)-old.pct:0;
+    const item=i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":""));
+    box.innerHTML=""; if(!all.length){box.append(el("p",{class:"patchHint"},"مفيش بنود متسجلة للباتش ده لسه."));return;}
+    box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الباتش كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+" بند خلصوا واتجربوا · "+(gulf?"بيبدأ بعد الباتش الحالي":d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
+      bar(all),gulf?"":el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*all.filter(i=>i.work>=100&&i.test>=100).reduce((a,i)=>a+i.w,0)/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
+      squareMap(d,pct,patch),
+      el("details",{class:"updLater"},el("summary",{},"كل البنود بالتفصيل"),gulf?el("div",{},...all.map(item)):el("div",{class:"updGroups"},...groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(item))))));
   }).catch(()=>{box.innerHTML="";box.append(el("p",{class:"patchHint"},"تعذّر تحميل نسبة الأبديت. أعد التحميل."));});
   return box;
 }
@@ -903,82 +906,87 @@ function hourLog() {
 }
 function renderPatchList(host,c) {
   if(!c.plan){
-    host.append(el("p",{class:"patchHint"},"تعذّر تحميل فرع الخطة. راجع صلاحية القراءة أو أعد التحميل. تقدر تفتح الإصدار الحالي أو لوحة main."));
+    host.append(el("p",{class:"patchHint"},"تعذّر تحميل فرع الخطة. راجع صلاحية القراءة أو أعد التحميل. تقدر تفتح «كل المهام»."));
     return;
   }
-  const groups=groupPatches(c.plan.model)[patchChoice];
+  const groups=planGroups(c)[patchChoice];
   const rows=groups.flatMap(g=>[g.root,...g.rows]);
-  const counted=patchChoice==="clips"?rows.filter(r=>/^WORLD-R\d+$/.test(r.key)):rows;
-  const count=fn=>counted.filter(fn).length;
+  const count=fn=>rows.filter(fn).length;
   const link=el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/TASKS.md",target:"_blank",rel:"noopener"},"مصدر الخطة");
-  const hint=el("div",{class:"patchHint"},el("strong",{},patchOptions.find(x=>x[0]===patchChoice)[1]),
-    el("span",{},count(x=>x.line.done)+" تم · "+count(x=>x.line.prog)+" جاري · "+count(x=>!x.line.done&&!x.line.prog)+" مفتوح"),
-    el("span",{},patchChoice==="clips"?counted.length+" فكرة · عربي وإنجليزي · للقراءة فقط":"بنود وخطوات · للقراءة فقط"),link);
-  host.append(hint);
-  if(patchChoice==="next") host.append(updateBar(),hourLog());
+  host.append(el("div",{class:"patchHint"},el("strong",{},patchOf(patchChoice).views.find(([id])=>id===patchChoice)[1]),
+    el("span",{},count(x=>x.line.done)+" تم · "+count(x=>x.line.prog&&!x.line.done)+" جاري · "+count(x=>!x.line.done&&!x.line.prog)+" مفتوح"),
+    el("span",{},patchChoice==="tasks"?"اللي فاضل بس · للقراءة فقط":patchChoice==="fans"?"البوت بيجمعها من الريفيوهات · مفيش حاجة بتبدأ قبل كلمتك":"بنود وخطوات · للقراءة فقط"),link));
   if(!groups.length) host.append(el("p",{},"مفيش بنود متصنّفة هنا حاليًا."));
-  const grid=el("div",{class:"patchGrid"});
-  for(const {title,root,rows} of groups) {
-    const block=el("details",{class:"patchBlock"});
-    const key=patchChoice+"|"+root.label.slice(0,100);
-    const head=el("summary",{},el("bdi",{},title || root.label.slice(0,94)+(root.label.length>94?"…":"")));
-    const contents=[root,...rows];
-    head.append(el("small",{},contents.filter(i=>!i.line.done).length+" / "+contents.length+" متبقي"));
-    block.append(head,patchLine(root));
-    for(const row of rows) block.append(patchLine(row));
-    block.open=patchExpanded.has(key) || (!patchExpanded.has("!"+key) && (patchChoice==="premium"||title==="الأهرامات وأبو الهول"));
+  const keep=(block,key,open)=>{
+    block.open=patchExpanded.has(key) || (!patchExpanded.has("!"+key) && open);
     block.addEventListener("toggle",()=>{
       if (!block.isConnected) return;
       patchExpanded.delete((block.open?"!":"")+key);
       patchExpanded.add((block.open?"":"!")+key);
     });
-    grid.append(block);
-  }
-  host.append(grid);
+    return block;
+  };
+  const grid=list=>el("div",{class:"patchGrid"},...list.map(({title,root,rows})=>{
+    const contents=[root,...rows];
+    return keep(el("details",{class:"patchBlock"},
+      el("summary",{},el("bdi",{},title || root.label.slice(0,94)+(root.label.length>94?"…":"")),el("small",{},contents.filter(i=>!i.line.done).length+" / "+contents.length+" متبقي")),
+      ...contents.map(patchLine)),patchChoice+"|"+root.label.slice(0,100),false);
+  }));
+  // a long list in two parts: what is being worked on, and what waits
+  const started=g=>[g.root,...g.rows].some(i=>i.line.prog&&!i.line.done);
+  const on=groups.filter(started),off=groups.filter(g=>!started(g));
+  if(groups.length>40 && on.length && off.length) for(const [name,list] of [["شغالين عليه",on],["لسه مابدأش",off]])
+    host.append(keep(el("details",{class:"patchPart"},el("summary",{},name,el("b",{},list.length)),grid(list)),patchChoice+"|part|"+name,false));
+  else host.append(grid(groups));
 }
-// His bar of tabs. "online" is not a view of TASKS.md: it opens the files of the online title, each editable and saved on its own.
+// The three patches on top, and under them the tabs of the one that is open. "online" is not a view of TASKS.md: its tabs are files, each editable and saved on its own.
 const onlineTitle = () => projects.find(p => p.tab && titleOf(p) === p && inSaber(p));
 let onlineLast = null;
-function saberBar(chosen) {
-  const options=patchOptions.filter(([id])=>id!=="online"||onlineTitle());
-  const bar=el("div",{class:"patchTabs",role:"tablist","aria-label":"باتشات صابر",dir:"rtl",lang:"ar"});
-  function select(id){
-    if(id===chosen) return;
-    if(document.querySelector(".newrow,.item .edit")) {
-      status("احفظ السطر المفتوح أو ألغِ التعديل الأول","err");
-      return;
-    }
-    if(id==="online") show(proj(onlineLast)?onlineLast:onlineTitle().id);
-    else {
-      const was=patchChoice; patchChoice=id;
-      if(isSaber(proj(current))) renderBoard(); else show(homeOf(proj(current)).id);
-      if(!isSaber(proj(current))) { patchChoice=was; return; }   // he kept his unsaved changes: nothing moves
-      try{localStorage.setItem("afhq.saber.patch",id)}catch{}
-    }
-    document.getElementById("p-"+id)?.focus({preventScroll:true});
-  }
-  options.forEach(([id,label,desc],i)=>{
-    const selected=id===chosen;
-    bar.append(el("button",{role:"tab",type:"button",id:"p-"+id,"aria-selected":String(selected),
-      "aria-controls":"saberPanel",tabindex:selected?0:-1,onclick:()=>select(id),
-      onkeydown:e=>{
-        const last=options.length-1;
-        const to={ArrowLeft:(i+1)%(last+1),ArrowRight:(i+last)%(last+1),Home:0,End:last}[e.key];
-        if(typeof to==="number"){e.preventDefault();select(options[to][0]);}
-      }},el("strong",{},label),el("small",{},desc)));
-  });
+function rowOpen() {
+  if(!document.querySelector(".newrow,.item .edit")) return false;
+  status("احفظ السطر المفتوح أو ألغِ التعديل الأول","err"); return true;
+}
+function openView(id) {
+  if(rowOpen()) return;
+  const was=patchChoice; patchChoice=id;
+  if(isSaber(proj(current))) renderBoard(); else show(homeOf(proj(current)).id);
+  if(!isSaber(proj(current))) { patchChoice=was; return; }   // he kept his unsaved changes: nothing moves
+  try{localStorage.setItem("afhq.saber.patch",id)}catch{}
+}
+function openPatch(patch) {
+  if(patch.id!=="online") openView(patchLast[patch.id]||patch.views[0][0]);
+  else if(!rowOpen()) show(proj(onlineLast)?onlineLast:onlineTitle().id);
+}
+function tabBar(cls,label,list) {   // list: {id,name,small,on,go}
+  const bar=el("div",{class:cls,role:"tablist","aria-label":label,dir:"rtl",lang:"ar"});
+  list.forEach((t,i)=>bar.append(el("button",{role:"tab",type:"button",id:"p-"+t.id,"aria-selected":String(t.on),tabindex:t.on?0:-1,
+    onclick:()=>{if(!t.on){t.go();document.getElementById("p-"+t.id)?.focus({preventScroll:true});}},
+    onkeydown:e=>{
+      const n=list.length,to={ArrowLeft:(i+1)%n,ArrowRight:(i+n-1)%n,Home:0,End:n-1}[e.key];
+      if(typeof to==="number"){e.preventDefault();bar.children[to].click();}
+    }},el("strong",{},t.name),el("small",{},t.small))));
   return bar;
 }
-function saberTabs(host,c) {
-  const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
-  const bar=saberBar(patchChoice);
-  host.append(bar,panel);
-  if(patchChoice==="all"){panel.dir="auto";return panel;}
-  if(patchChoice==="release"){
-    panel.append(releaseBoard(c));
-    const fc=forecastEl(proj(current),c);
-    if(fc)panel.append(fc);
-  } else renderPatchList(panel,c);
+const fileTabs = p => tabBar("titleTabs",titleOf(p).name,tabsOf(p).map(t=>{
+  const n=cache[t.id]?.model?progress(cache[t.id].model):null;
+  return {id:t.id,name:t.tab,small:n?n.done+"/"+n.total:"…",on:t===p,go:()=>show(t.id)};
+}));
+function saberBars(p) {
+  const c=cache[homeOf(p).id],d=c?.progress,online=inSaber(p),open=online?patches.find(x=>x.id==="online"):patchOf(patchChoice);
+  const o=onlineTitle()&&whole(onlineTitle()),share={now:d&&doneShare(d.groups.flatMap(g=>g.items),d.test_share),gulf:d&&doneShare(d.later?.items||[],d.test_share),online:o?.model&&progress(o.model).pct};
+  const main=tabBar("patchTabs three","باتشات صابر",patches.filter(x=>x.views||onlineTitle()).map(x=>({id:x.id,name:x.name,small:x.about+(typeof share[x.id]==="number"?" · "+Math.round(share[x.id])+"%":""),on:x===open,go:()=>openPatch(x)})));
+  if(online) return [main,fileTabs(p)];
+  patchLast[open.id]=patchChoice;
+  const g=c?.plan?planGroups(c):null, small={progress:"والخريطة",gulf:"والخريطة",all:"للتعديل"};
+  return [main,tabBar("titleTabs",open.name,open.views.map(([id,name])=>({id,name,small:small[id]||(g?g[id].length+(id==="fans"?" طلب":" فاضل"):"…"),on:id===patchChoice,go:()=>openView(id)})))];
+}
+function saberView(host,c) {   // his own views; the board of main is drawn by renderBoard
+  const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:patchChoice==="all"?"auto":"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
+  host.append(panel);
+  if(patchChoice==="all") return panel;
+  if(patchChoice==="progress") panel.append(updateBar("now"),hourLog());
+  else if(patchChoice==="gulf") panel.append(updateBar("gulf"));
+  else renderPatchList(panel,c);
   return null;
 }
 
@@ -991,18 +999,14 @@ function renderBoard() {
   const pr = progress(c.model);
   const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${isSaber(p)?" main · كل مهام المشروع":""}${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
-  const online = inSaber(p), planning = online || isSaber(p) && !["all","release"].includes(patchChoice);
+  const online = inSaber(p), planning = online || isSaber(p) && patchChoice !== "all";
   if (online) onlineLast = p.id;
   m.append(el("div", { class: "ptitle" }, el("h2", {}, homeOf(p)?.name || current),
     planning ? null : meta, planning ? null : updEl(c, true)));
-  if (online) m.append(saberBar("online"));
-  const tabs = tabsOf(p);
-  if (tabs.length > 1) m.append(el("div", { class: "titleTabs", role: "tablist", "aria-label": titleOf(p).name, dir: "rtl", lang: "ar" }, ...tabs.map(t => {
-    const n = cache[t.id]?.model ? progress(cache[t.id].model) : null;
-    return el("button", { role: "tab", type: "button", "aria-selected": String(t === p), onclick: () => { if (t !== p) show(t.id); } }, el("strong", {}, t.tab), el("small", {}, n ? `${n.done}/${n.total}` : "…"));
-  })));
+  if (online || isSaber(p)) m.append(...saberBars(p));
+  else if (tabsOf(p).length > 1) m.append(fileTabs(p));
   if(isSaber(p)){
-    const panel=saberTabs(m,c);
+    const panel=saberView(m,c);
     if(!panel) return;
     m=panel;
   }
@@ -1011,6 +1015,7 @@ function renderBoard() {
   const board = el("div", { class: "board" });
   c.model.sections.forEach(s => board.append(renderCol(s)));
   m.append(board); packed(board, 520);
+  if (isSaber(p)) m.append(el("details", { class: "patchPart" }, el("summary", { dir: "rtl" }, "أدلة إصدار VC2 (قديم)"), releaseBoard(c)));
 }
 function renderCol(s) {
   const its = s.lines.filter(l => l.kind === "item");
