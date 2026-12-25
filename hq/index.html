@@ -137,7 +137,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .patchTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;margin:0 0 14px}
 .patchTabs button{text-align:start;padding:10px 12px;line-height:1.55;background:var(--panel)}
 .patchTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
-.patchTabs.three{grid-template-columns:repeat(3,1fr)}
 .titleTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:5px;margin:-6px 0 14px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .titleTabs button{padding:7px 6px;text-align:center;line-height:1.5;background:transparent;border-color:transparent}
 .titleTabs [aria-selected=true]{border-color:var(--gold);background:#30291e;color:#ffe0a2}
@@ -771,13 +770,14 @@ function pack(box) {
   box.style.height = Math.max(...ends) - gap + "px";
 }
 function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); pack(box); packs.observe(box); for (const k of box.children) packs.observe(k); }
-/* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02: the current one, the Gulf after it, online after that).
+/* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02 and 02:11: Cairo now, then the Gulf, then the players' requests, then online).
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
 const patches = [
-  {id:"now",name:"الحالي",about:"القاهرة الكبيرة",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
-  {id:"gulf",name:"اللي جاي",about:"الخليج",views:[["gulf","التقدم"],["gulfTasks","المهام"],["fans","طلبات اللاعبين"]]},
-  {id:"online",name:"اللي بعده",about:"تجربة الأونلاين"}   // its tabs are files of their own, see onlineTitle()
+  {id:"now",name:"القاهرة الكبيرة",order:"الحالي",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
+  {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
+  {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
+  {id:"online",name:"تجربة الأونلاين",order:"الرابع"}   // its tabs are files of their own, see onlineTitle()
 ];
 const patchOf = view => patches.find(x => x.views?.some(([id]) => id === view));
 let patchChoice = "progress";   // the view that is open
@@ -793,7 +793,7 @@ const doneShare = (items,test) => { const w=items.reduce((a,i)=>a+i.w,0); return
 // Which patch a task of the plan belongs to: the section it stands in decides, and what is in no section of a later patch is the current one.
 // Of the current patch only what is still to do is listed; everything finished is under "التقدم" and on the main board.
 function groupPatches(model) {
-  const groups = {tasks:[],gulfTasks:[],fans:[],clips:[]};
+  const groups = {tasks:[],gulfTasks:[],fans:[],bugs:[],clips:[]};
   const clip=(key,label,top)=>key==="REEL-PER-FEATURE" || /^WORLD-(?:INDEX|R\d+)$/.test(key) ||
     /^مع تحديث الشكل بعد تحديث المؤجلات|^ريل ٢ يبدأ بآخر لقطة/.test(label) || top && /REELS|TRAILER|^(?:PLAY|FINAL)-VIDEO\b|-CLIP$/.test(key);
   for (const section of model.sections) {
@@ -806,7 +806,7 @@ function groupPatches(model) {
       const label=line.text.replace(/^(?:(?:\[[^\]]+\]|\{[A-Z]+\}|\*\*)\s*)+/,"");
       const key=label.split(/[\s:]/)[0];
       const up=parents.at(-1);
-      const type=clip(key,label,!up&&home==="tasks")?"clips":up?up.type:key==="CITY-2"?"gulfTasks":home;
+      const type=clip(key,label,!up&&home==="tasks")?"clips":up?up.type:key==="CITY-2"?"gulfTasks":home==="fans"&&!/^FAN-/.test(key)?"bugs":home;
       const item={type,depth,key,label,line};
       parents.push(item);
       if (/^WORLD-R\d+$/.test(key)) {
@@ -848,11 +848,12 @@ function sqLay(list,W,H){   // squarified: big ones first, each row kept as squa
     if(w<h){y+=deep;h-=deep;}else{x+=deep;w-=deep;}}
   return out;
 }
+const laterItems = (d,patch) => (patch==="gulf"?d.later:d.wishes)?.items?.filter(i=>patch==="gulf"||i.id!=="CITY-2") || [];   // CITY-2 is made in the Gulf patch
 function squareMap(d,pct,patch){
   const all=d.groups.flatMap(g=>g.items),by=Object.fromEntries(all.map(i=>[i.id,i])),seen=new Set((d.topics||[]).flatMap(t=>t.ids)),rest=all.filter(i=>!seen.has(i.id)),on=new Set(d.active||[]);
   const size=(items,imp)=>items.reduce((a,i)=>a+i.w*(i.imp||1),0)*(imp||1), one=i=>({name:i.name,p:pct([i]),v:size([i]),work:i.work,test:i.test,on:on.has(i.id)});
   const topics=(d.topics||[]).map(t=>({t,items:t.ids.map(k=>by[k]).filter(Boolean)})).filter(t=>t.items.length).concat(rest.length?[{t:{name:"حاجات تانية",imp:1},items:rest}]:[]).map(({t,items})=>({name:t.name,p:pct(items),v:size(items,t.imp),items,on:on.has(t.id)}));
-  const topical=patch!=="gulf", shown=topical?topics:(d.later?.items||[]).map(one);
+  const topical=patch==="now", shown=topical?topics:laterItems(d,patch).map(one);
   let open=null; const head=el("div",{class:"sqHead"}),map=el("div",{class:"sqMap"}),say=el("div",{class:"sqSay",dir:"rtl","aria-live":"polite"}),N=v=>Math.round(v)+"%";
   const tell=(t)=>{say.innerHTML="";t?say.append(el("b",{},t.name+": "+N(t.p)),t.items?"":" · الشغل "+t.work+"% · الاختبار "+t.test+"%"+(t.p>=99.5?" · خلص واتجرّب":t.work>=100?" · خلص، وناقص اختباره":t.work>0?" · شغالين عليه":" · لسه مابدأش")):say.append(!open&&topical?"دوس على أي موضوع يفتحلك اللي جواه.":"دوس على أي مربع تعرف وصل لفين.");};
   const draw=()=>{
@@ -871,21 +872,21 @@ function squareMap(d,pct,patch){
   new ResizeObserver(()=>{if(map.clientWidth!==map._w){map._w=map.clientWidth;draw();}}).observe(map); paint();
   return el("div",{class:"sq"},head,map,say,key);
 }
-// The progress of a patch (owner 22 Dec 2026 20:31): PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json, "groups" = the current one, "later" = the Gulf one. Gold = done and seen working in a build; teal = done, its check is still to come.
+// The progress of a patch (owner 22 Dec 2026 20:31): PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json, "groups" = the current one, "later" = the Gulf one, "wishes" = the players' requests. Gold = done and seen working in a build; teal = done, its check is still to come.
 function updateBar(patch) {
   const box=el("div",{class:"updBox"},el("p",{class:"patchHint"},"جاري تحميل نسبة الأبديت…"));
   const read=cache.YoumietShoghl?.progress;   // read with his board a moment ago
   (read?Promise.resolve(read):getFile("YoumietShoghl","PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>JSON.parse(f.text))).then(d=>{
-    const T=d.test_share, gulf=patch==="gulf", groups=gulf?[{name:"كل البنود",items:d.later?.items||[]}]:d.groups, all=groups.flatMap(g=>g.items), W=x=>x.reduce((a,i)=>a+i.w,0)||1;
+    const T=d.test_share, later=patch!=="now", groups=later?[{name:"كل البنود",items:laterItems(d,patch)}]:d.groups, all=groups.flatMap(g=>g.items), W=x=>x.reduce((a,i)=>a+i.w,0)||1;
     const ok=x=>100*x.reduce((a,i)=>a+i.w*Math.min(i.work,i.test)/100,0)/W(x), pct=x=>doneShare(x,T);
     const bar=(x,small)=>{const p=pct(x),g=Math.min(p,ok(x)); return el("div",{class:"updBar"+(small?" small":""),role:"progressbar","aria-valuenow":Math.round(p),"aria-valuemin":0,"aria-valuemax":100},el("i",{class:"ok",style:"width:"+g+"%"}),el("i",{class:"made",style:"width:"+(p-g)+"%"}));};
-    const day=new Date(Date.now()-864e5), h=gulf?[]:d.history||[], old=[...h].reverse().find(x=>new Date(x.at)<day)||h[0], step=old?pct(all)-old.pct:0;
+    const day=new Date(Date.now()-864e5), h=later?[]:d.history||[], old=[...h].reverse().find(x=>new Date(x.at)<day)||h[0], step=old?pct(all)-old.pct:0;
     const item=i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":""));
     box.innerHTML=""; if(!all.length){box.append(el("p",{class:"patchHint"},"مفيش بنود متسجلة للباتش ده لسه."));return;}
-    box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الباتش كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+" بند خلصوا واتجربوا · "+(gulf?"بيبدأ بعد الباتش الحالي":d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
-      bar(all),gulf?"":el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*all.filter(i=>i.work>=100&&i.test>=100).reduce((a,i)=>a+i.w,0)/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
+    box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الباتش كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+" بند خلصوا واتجربوا · "+(patch==="gulf"?"بيبدأ بعد الباتش الحالي":later?"بعد الخليج، ومفيش طلب بيبدأ قبل موافقتك":d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
+      bar(all),later?"":el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*all.filter(i=>i.work>=100&&i.test>=100).reduce((a,i)=>a+i.w,0)/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
       squareMap(d,pct,patch),
-      el("details",{class:"updLater"},el("summary",{},"كل البنود بالتفصيل"),gulf?el("div",{},...all.map(item)):el("div",{class:"updGroups"},...groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(item))))));
+      el("details",{class:"updLater"},el("summary",{},"كل البنود بالتفصيل"),later?el("div",{},...all.map(item)):el("div",{class:"updGroups"},...groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(item))))));
   }).catch(()=>{box.innerHTML="";box.append(el("p",{class:"patchHint"},"تعذّر تحميل نسبة الأبديت. أعد التحميل."));});
   return box;
 }
@@ -915,7 +916,7 @@ function renderPatchList(host,c) {
   const link=el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/TASKS.md",target:"_blank",rel:"noopener"},"مصدر الخطة");
   host.append(el("div",{class:"patchHint"},el("strong",{},patchOf(patchChoice).views.find(([id])=>id===patchChoice)[1]),
     el("span",{},count(x=>x.line.done)+" تم · "+count(x=>x.line.prog&&!x.line.done)+" جاري · "+count(x=>!x.line.done&&!x.line.prog)+" مفتوح"),
-    el("span",{},patchChoice==="tasks"?"اللي فاضل بس · للقراءة فقط":patchChoice==="fans"?"البوت بيجمعها من الريفيوهات · مفيش حاجة بتبدأ قبل كلمتك":"بنود وخطوات · للقراءة فقط"),link));
+    el("span",{},patchChoice==="tasks"?"اللي فاضل بس · للقراءة فقط":patchChoice==="fans"||patchChoice==="bugs"?"البوت بيجمعها من الريفيوهات · مفيش حاجة بتبدأ قبل كلمتك":"بنود وخطوات · للقراءة فقط"),link));
   if(!groups.length) host.append(el("p",{},"مفيش بنود متصنّفة هنا حاليًا."));
   const keep=(block,key,open)=>{
     block.open=patchExpanded.has(key) || (!patchExpanded.has("!"+key) && open);
@@ -973,19 +974,19 @@ const fileTabs = p => tabBar("titleTabs",titleOf(p).name,tabsOf(p).map(t=>{
 }));
 function saberBars(p) {
   const c=cache[homeOf(p).id],d=c?.progress,online=inSaber(p),open=online?patches.find(x=>x.id==="online"):patchOf(patchChoice);
-  const o=onlineTitle()&&whole(onlineTitle()),share={now:d&&doneShare(d.groups.flatMap(g=>g.items),d.test_share),gulf:d&&doneShare(d.later?.items||[],d.test_share),online:o?.model&&progress(o.model).pct};
-  const main=tabBar("patchTabs three","باتشات صابر",patches.filter(x=>x.views||onlineTitle()).map(x=>({id:x.id,name:x.name,small:x.about+(typeof share[x.id]==="number"?" · "+Math.round(share[x.id])+"%":""),on:x===open,go:()=>openPatch(x)})));
+  const o=onlineTitle()&&whole(onlineTitle()),share={now:d&&doneShare(d.groups.flatMap(g=>g.items),d.test_share),gulf:d&&doneShare(laterItems(d,"gulf"),d.test_share),wishes:d&&doneShare(laterItems(d,"wishes"),d.test_share),online:o?.model&&progress(o.model).pct};
+  const main=tabBar("patchTabs","باتشات صابر",patches.filter(x=>x.views||onlineTitle()).map(x=>({id:x.id,name:x.name,small:x.order+(typeof share[x.id]==="number"?" · "+Math.round(share[x.id])+"%":""),on:x===open,go:()=>openPatch(x)})));
   if(online) return [main,fileTabs(p)];
   patchLast[open.id]=patchChoice;
-  const g=c?.plan?planGroups(c):null, small={progress:"والخريطة",gulf:"والخريطة",all:"للتعديل"};
-  return [main,tabBar("titleTabs",open.name,open.views.map(([id,name])=>({id,name,small:small[id]||(g?g[id].length+(id==="fans"?" طلب":" فاضل"):"…"),on:id===patchChoice,go:()=>openView(id)})))];
+  const g=c?.plan?planGroups(c):null, small={progress:"والخريطة",gulf:"والخريطة",wishes:"والخريطة",all:"للتعديل"};
+  return [main,tabBar("titleTabs",open.name,open.views.map(([id,name])=>({id,name,small:small[id]||(g?g[id].length+(id==="fans"?" اقتراح":id==="bugs"?" مشكلة":" فاضل"):"…"),on:id===patchChoice,go:()=>openView(id)})))];
 }
 function saberView(host,c) {   // his own views; the board of main is drawn by renderBoard
   const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:patchChoice==="all"?"auto":"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
   host.append(panel);
   if(patchChoice==="all") return panel;
   if(patchChoice==="progress") panel.append(updateBar("now"),hourLog());
-  else if(patchChoice==="gulf") panel.append(updateBar("gulf"));
+  else if(patchChoice==="gulf"||patchChoice==="wishes") panel.append(updateBar(patchChoice));
   else renderPatchList(panel,c);
   return null;
 }
