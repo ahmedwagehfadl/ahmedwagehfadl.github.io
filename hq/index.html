@@ -185,8 +185,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .lvNow b{font-size:clamp(38px,11vw,64px);line-height:1;color:#7fe0cd}
 .lvDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#43d6b5;margin-inline-end:8px}.lv.old .lvDot{background:var(--red)}
 .lvTwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lvTwo p{margin:0 0 4px;font-size:14px}.lvTwo b{font-size:clamp(26px,7vw,38px)}.lvTwo small{display:block;color:#bac2ce;font-size:12.5px}
-.lvBars{display:flex;align-items:flex-end;gap:3px;height:92px;direction:ltr}.lvBars i{flex:1;min-width:0;background:var(--teal);border-radius:3px 3px 0 0;min-height:2px}
-.lvDays{display:flex;gap:6px;direction:ltr;align-items:flex-end}.lvDays div{flex:1;min-width:0;text-align:center;font-size:11px;color:#bac2ce}.lvDays span{display:flex;align-items:flex-end;height:110px;background:none}.lvDays i{display:block;width:100%;background:#2b6f66;border-radius:3px 3px 0 0;position:relative;min-height:2px}.lvDays i em{position:absolute;inset:auto 0 0 0;background:var(--gold);border-radius:0}
+.lvSay{margin:0 0 12px;font-size:14px;line-height:1.6;color:#e8ebf0}
+.lvChart{margin-top:18px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;direction:ltr;font-size:12px;color:#bac2ce;font-variant-numeric:tabular-nums}
+.lvAxis,.lvPlot{position:relative;height:150px}.lvAxis{min-width:26px}.lvAxis span{display:block;height:0;line-height:0;text-align:right;white-space:nowrap;direction:rtl}.lvAxis{display:flex;flex-direction:column;justify-content:space-between}
+.lvPlot{display:flex;align-items:flex-end;gap:3px;background:repeating-linear-gradient(to top,#ffffff1c 0 1px,transparent 1px calc((100% - 1px)/var(--steps)))}
+.lvPlot div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer}.lvPlot div i{flex:none;display:block;width:100%;max-width:64px;background:var(--teal);border-radius:3px 3px 0 0;min-height:2px;position:relative;overflow:hidden}.lvPlot div i em{position:absolute;inset:auto 0 0 0;background:var(--gold)}
+.lvPlot:hover i,.lvPlot.picked i{opacity:.55}.lvPlot div:hover i,.lvPlot div.on i{opacity:1}.lvPlot b{font-size:12px;font-weight:600;color:#e8ebf0;white-space:nowrap;margin-bottom:3px;direction:rtl}
+.lvFoot{grid-column:2;display:flex;justify-content:space-between;margin-top:7px;direction:ltr}.lvFoot span{direction:rtl;white-space:nowrap}.lvFoot.each{gap:3px}.lvFoot.each span{flex:1;min-width:0;text-align:center}
 .lvTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.lvTiles section{padding:13px 15px}@media (max-width:520px){.lvTiles section:last-child:nth-child(odd){grid-column:1/-1}}.lvTiles p{margin:0;font-size:12.5px;color:#bac2ce}.lvTiles b{font-size:25px}.lvTiles small{display:block;font-size:12px;color:#bac2ce}
 .lvRows{display:grid;gap:9px}.lvRows div{display:grid;grid-template-columns:minmax(84px,130px) 1fr auto;align-items:center;gap:10px;font-size:13.5px}.lvRows span{height:9px;border-radius:5px;background:var(--panel2);overflow:hidden}.lvRows i{display:block;height:100%;background:var(--teal);border-radius:5px}
 .lvRows b small{display:inline-block;min-width:40px;text-align:end;font-weight:400;color:#bac2ce}
@@ -1196,6 +1201,22 @@ function liveChip(drawn) {
 const region = new Intl.DisplayNames(["ar"], { type: "region" });
 const place = id => { try { return id && id !== "(not set)" ? region.of(id) : "غير معروف"; } catch (e) { return id; } };
 const goalOf = n => { for (let k = 1000; ; k *= 10) for (const m of [1, 1.5, 2, 3, 5, 7.5]) if (k * m > n) return k * m; };
+const thousands = v => v >= 1000 ? (v / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " ألف" : num(v);
+/* Bars with a scale one can read: round steps on the left, a line for each, and the number of a bar when it is touched. bars: [value, part or null, words]; foot: words under it. */
+function liveChart(bars, normal, foot, each) {
+  const most = Math.max(1, ...bars.map(x => x[0])), raw = most / 5, ten = 10 ** Math.floor(Math.log10(raw)), step = Math.max(1, [1, 2, 2.5, 5, 10].map(m => m * ten).find(s => s >= raw - 1e-9)), steps = Math.ceil(most / step - 1e-9), top = steps * step;
+  const say = el("p", { class: "lvSay", "aria-live": "polite" }, normal), plot = el("div", { class: "lvPlot" });
+  plot.style.setProperty("--steps", steps);
+  let on = null;
+  const pick = (d, words) => { on?.classList.remove("on"); on = on === d ? null : d; on?.classList.add("on"); plot.classList.toggle("picked", !!on); say.textContent = on ? words : normal; };
+  plot.append(...bars.map(([v, part, words]) => {
+    const bar = el("i"); bar.style.height = v / top * 100 + "%";
+    if (part != null) { const e = el("em"); e.style.height = v ? Math.min(100, part / v * 100) + "%" : 0; bar.append(e); }
+    const d = el("div", { title: words, onclick: () => pick(d, words) }, each ? el("b", {}, thousands(v)) : "", bar); return d;
+  }));
+  return [say, el("div", { class: "lvChart" }, el("div", { class: "lvAxis", "aria-hidden": "true" }, ...Array.from({ length: steps + 1 }, (_, k) => el("span", {}, thousands(top - k * step)))), plot,
+    el("div", { class: "lvFoot" + (each ? " each" : "") }, ...foot.map(x => el("span", {}, x))))];
+}
 function liveRows(list, name = x => x, share = false) {
   const most = Math.max(1, ...list.map(x => x[1])), sum = list.reduce((a, x) => a + x[1], 0) || 1;
   return el("div", { class: "lvRows" }, ...list.map(([k, v]) => { const i = el("i"); i.style.width = v / most * 100 + "%"; return el("div", {}, el("bdi", {}, name(k)), el("span", {}, i), el("b", {}, num(v), share ? el("small", {}, Math.round(v / sum * 100) + "%") : "")); }));
@@ -1218,9 +1239,9 @@ function liveView(drawn) {
   const isVersion = x => /^\d/.test(x[0]), today = (D?.versions || []).filter(isVersion), half = (L.versions || []).filter(isVersion);   // Google puts what it cannot place under "(other)"
   const versions = (title, list) => list.length ? el("section", {}, el("h3", {}, title), liveRows(list, x => "\u200e" + x, true)) : "";
   box.append(el("div", { class: "lvPair" }, versions("كام لاعب على كل نسخة، آخر نص ساعة", half), versions("كام لاعب على كل نسخة، النهارده", today)));
-  const most = Math.max(1, ...L.minutes);
-  box.append(el("section", {}, el("h3", {}, "اللاعبين دقيقة بدقيقة، آخر نص ساعة"), el("div", { class: "lvBars", role: "img", "aria-label": "من " + num(Math.min(...L.minutes)) + " لـ " + num(most) + " لاعب في الدقيقة" },
-    ...L.minutes.map((v, i) => { const b = el("i", { title: (30 - i) + " دقيقة: " + num(v) }); b.style.height = v / most * 100 + "%"; if (i === 29) b.style.opacity = .4; return b; }))));
+  const mins = L.minutes.slice(0, 29), usual = mins.reduce((a, x) => a + x, 0) / mins.length;   // the last one is the minute that still runs
+  box.append(el("section", {}, el("h3", {}, "اللاعبين دقيقة بدقيقة"), ...liveChart(mins.map((v, i) => [v, null, "من " + (29 - i) + " دقيقة: " + num(v) + " لاعب"]),
+    "حوالي " + num(usual) + " لاعب في كل دقيقة", ["من نص ساعة", "من ربع ساعة", "دلوقتي"])));
   const ev = L.events || {}, wk = D?.week || {}, by = D?.by || [], t = by[by.length - 1], y = by[by.length - 2];
   const tile = (name, value, small) => el("section", {}, el("p", {}, name), el("b", {}, value), small ? el("small", {}, small) : null);
   box.append(el("div", { class: "lvTiles" },
@@ -1230,11 +1251,13 @@ function liveView(drawn) {
     D?.nextDay != null ? tile("رجعوا تاني يوم", Math.round(D.nextDay * 100) + "%", "لاعبين آخر أسبوع") : null,
     D?.at ? tile("وقت اللعب للاعب", num(D.minutesEach) + " دقيقة", num(D.sessionsEach) + " مرات فتح") : null,
     tile("باقة الداعم", num(wk.sup_purchased?.[0]), "اتباعت آخر 7 أيام")));
-  if (by.length) {
-    const high = Math.max(1, ...by.map(x => x[1]));
-    box.append(el("section", {}, el("h3", {}, "آخر أسبوعين"), el("div", { class: "lvDays" }, ...by.map(([d, a, n], i) => { const c = el("i", { title: num(a) + " لاعب، منهم " + num(n) + " جديد" }), f = el("em"); c.style.height = a / high * 100 + "%"; f.style.height = a ? Math.min(100, n / a * 100) + "%" : 0; c.append(f); return el("div", {}, el("span", {}, c), Number(d.slice(6))); })),
-      el("div", { class: "lvKey" }, el("span", {}, el("i", { style: "background:#2b6f66" }), "كل اللاعبين"), el("span", {}, el("i", { style: "background:var(--gold)" }), "الجداد")),
-      el("p", { class: "lvNote" }, "أعلى يوم " + num(high) + ". رقم النهارده بيكمل لحد بكرة، جوجل بيجمّع اليوم بالراحة.")));
+  const peak = Math.max(1, ...by.map(x => x[1])), from = by.findIndex(x => x[1] > peak / 100), seen = from < 0 ? [] : by.slice(from);   // the days before the game came out say nothing
+  if (seen.length) {
+    const best = seen.reduce((a, x) => x[1] > a[1] ? x : a), name = (d, i) => i === seen.length - 1 ? "النهارده" : i === seen.length - 2 ? "امبارح" : new Date(d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6) + "T12:00").toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: seen.length > 7 ? undefined : "short" });
+    box.append(el("section", {}, el("h3", {}, "اللاعبين كل يوم"), ...liveChart(seen.map(([d, a, n], i) => [a, n, name(d, i) + ": " + num(a) + " لاعب، منهم " + num(n) + " جديد"]),
+      "أعلى يوم: " + name(best[0], seen.indexOf(best)) + "، " + num(best[1]) + " لاعب", seen.map((x, i) => seen.length > 7 ? String(Number(x[0].slice(6))) : name(x[0], i)), seen.length <= 7),
+      el("div", { class: "lvKey" }, el("span", {}, el("i", { style: "background:var(--teal)" }), "رجعوا يلعبوا"), el("span", {}, el("i", { style: "background:var(--gold)" }), "جداد")),
+      el("p", { class: "lvNote" }, "رقم النهارده لسه بيكمل، جوجل بتوصّله متأخر.")));
   }
   box.append(el("div", { class: "lvPair" }, el("section", {}, el("h3", {}, "بيلعبوا منين"), liveRows(L.countries || [], place)),
     el("section", {}, el("h3", {}, "الجهاز"), liveRows(L.platforms || [], x => x === "Android" ? "أندرويد" : x === "iOS" ? "آيفون" : x))));
