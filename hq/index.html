@@ -189,6 +189,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .lvDays{display:flex;gap:6px;direction:ltr;align-items:flex-end}.lvDays div{flex:1;min-width:0;text-align:center;font-size:11px;color:#bac2ce}.lvDays span{display:flex;align-items:flex-end;height:110px;background:none}.lvDays i{display:block;width:100%;background:#2b6f66;border-radius:3px 3px 0 0;position:relative;min-height:2px}.lvDays i em{position:absolute;inset:auto 0 0 0;background:var(--gold);border-radius:0}
 .lvTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.lvTiles section{padding:13px 15px}@media (max-width:520px){.lvTiles section:last-child:nth-child(odd){grid-column:1/-1}}.lvTiles p{margin:0;font-size:12.5px;color:#bac2ce}.lvTiles b{font-size:25px}.lvTiles small{display:block;font-size:12px;color:#bac2ce}
 .lvRows{display:grid;gap:9px}.lvRows div{display:grid;grid-template-columns:minmax(84px,130px) 1fr auto;align-items:center;gap:10px;font-size:13.5px}.lvRows span{height:9px;border-radius:5px;background:var(--panel2);overflow:hidden}.lvRows i{display:block;height:100%;background:var(--teal);border-radius:5px}
+.lvRows b small{display:inline-block;min-width:40px;text-align:end;font-weight:400;color:#bac2ce}
 .lvPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
 .lvGoal{height:12px;border-radius:7px;background:var(--panel2);overflow:hidden;margin:8px 0 0}.lvGoal i{display:block;height:100%;background:var(--gold)}
 .lvKey{display:flex;gap:16px;font-size:12px;color:#bac2ce;margin-top:8px}.lvKey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
@@ -702,7 +703,7 @@ function renderNav() {
     const bar = el("div", { class: "bar" }, el("i")); if (pr) bar.firstChild.style.width = pr.pct + "%";
     return el("button", { class: "proj" + (child ? " child" : "") + (homeOf(proj(current)) === p ? " active" : ""), onclick: () => show(p.id) },
       el("div", { class: "name" }, el("span", { dir: "auto" }, p.name), el("span", { class: "pct" }, c?.error ? "!" : pr ? pr.pct.toFixed(1) + "%" : "…")),
-      bar, updEl(c));
+      bar, updEl(c) || "");
   };
   for (const p of tops()) {
     nav.append(navItem(p, false));
@@ -1195,9 +1196,9 @@ function liveChip(drawn) {
 const region = new Intl.DisplayNames(["ar"], { type: "region" });
 const place = id => { try { return id && id !== "(not set)" ? region.of(id) : "غير معروف"; } catch (e) { return id; } };
 const goalOf = n => { for (let k = 1000; ; k *= 10) for (const m of [1, 1.5, 2, 3, 5, 7.5]) if (k * m > n) return k * m; };
-function liveRows(list, name = x => x) {
-  const most = Math.max(1, ...list.map(x => x[1]));
-  return el("div", { class: "lvRows" }, ...list.map(([k, v]) => { const i = el("i"); i.style.width = v / most * 100 + "%"; return el("div", {}, el("bdi", {}, name(k)), el("span", {}, i), el("b", {}, num(v))); }));
+function liveRows(list, name = x => x, share = false) {
+  const most = Math.max(1, ...list.map(x => x[1])), sum = list.reduce((a, x) => a + x[1], 0) || 1;
+  return el("div", { class: "lvRows" }, ...list.map(([k, v]) => { const i = el("i"); i.style.width = v / most * 100 + "%"; return el("div", {}, el("bdi", {}, name(k)), el("span", {}, i), el("b", {}, num(v), share ? el("small", {}, Math.round(v / sum * 100) + "%") : "")); }));
 }
 function liveView(drawn) {
   if (!drawn) setTimeout(askLive);
@@ -1214,6 +1215,9 @@ function liveView(drawn) {
       el("section", {}, el("p", {}, "اللاعبين"), el("b", {}, num(D.players)), el("small", {}, "آخر 90 يوم"), el("div", { class: "lvGoal" }, bar), el("small", {}, "الهدف الجاي " + num(goal))),
       el("section", {}, el("p", {}, "رجعوا للعبة"), el("b", {}, num(back)), el("small", {}, (D.players ? Math.round(back / D.players * 100) : 0) + "% من اللاعبين خلال 90 يوم"))));
   }
+  const isVersion = x => /^\d/.test(x[0]), today = (D?.versions || []).filter(isVersion), half = (L.versions || []).filter(isVersion);   // Google puts what it cannot place under "(other)"
+  const versions = (title, list) => list.length ? el("section", {}, el("h3", {}, title), liveRows(list, x => "\u200e" + x, true)) : "";
+  box.append(el("div", { class: "lvPair" }, versions("كام لاعب على كل نسخة، آخر نص ساعة", half), versions("كام لاعب على كل نسخة، النهارده", today)));
   const most = Math.max(1, ...L.minutes);
   box.append(el("section", {}, el("h3", {}, "اللاعبين دقيقة بدقيقة، آخر نص ساعة"), el("div", { class: "lvBars", role: "img", "aria-label": "من " + num(Math.min(...L.minutes)) + " لـ " + num(most) + " لاعب في الدقيقة" },
     ...L.minutes.map((v, i) => { const b = el("i", { title: (30 - i) + " دقيقة: " + num(v) }); b.style.height = v / most * 100 + "%"; if (i === 29) b.style.opacity = .4; return b; }))));
@@ -1233,7 +1237,7 @@ function liveView(drawn) {
       el("p", { class: "lvNote" }, "أعلى يوم " + num(high) + ". رقم النهارده بيكمل لحد بكرة، جوجل بيجمّع اليوم بالراحة.")));
   }
   box.append(el("div", { class: "lvPair" }, el("section", {}, el("h3", {}, "بيلعبوا منين"), liveRows(L.countries || [], place)),
-    el("section", {}, el("h3", {}, "النسخة اللي معاهم"), liveRows((L.versions || []).filter(x => x[0] !== "(other)"), x => "\u200e" + x), el("h3", { style: "margin-top:16px" }, "الجهاز"), liveRows(L.platforms || [], x => x === "Android" ? "أندرويد" : x === "iOS" ? "آيفون" : x))));
+    el("section", {}, el("h3", {}, "الجهاز"), liveRows(L.platforms || [], x => x === "Android" ? "أندرويد" : x === "iOS" ? "آيفون" : x))));
   return box;
 }
 setInterval(() => { if (!document.hidden && liveSeen()) askLive(); }, 5000);
