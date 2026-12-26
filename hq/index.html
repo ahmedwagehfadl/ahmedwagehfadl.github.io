@@ -172,6 +172,28 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .sqSay{min-height:44px;margin:8px 0 0;padding:9px 12px;border-radius:6px;background:var(--panel2);font-size:13.5px;line-height:1.7;color:var(--text)}.sqSay b{color:var(--gold)}
 .sqKey{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;color:#bac2ce;font-size:12px}.sqKey i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
 @media(prefers-reduced-motion:no-preference){.sqTile .sqBar i{transition:width .5s ease-out}}
+/* Live numbers of the game (owner 26 Dec 2026 21:56) */
+.lv{direction:rtl;display:grid;gap:12px;max-width:1060px}
+.lv section{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 18px}
+.lv h3{margin:0 0 12px;font-size:14px;font-weight:600;color:#bac2ce}
+.lv b{font-variant-numeric:tabular-nums}
+.lvHead{display:flex;align-items:center;gap:14px}.lvHead img{width:58px;height:58px;border-radius:14px;object-fit:cover}
+.lvHead p{margin:0;font-size:12.5px;color:var(--gold)}.lvHead h2{margin:0;font-size:21px}
+.lvHead>div:last-child{margin-inline-start:auto;text-align:left;font-size:12px;color:#bac2ce}.lvHead button{margin-top:4px}
+.lvNow{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#12352f!important;border-color:#1f5a50!important}
+.lvNow p{margin:0;font-size:17px;font-weight:600}.lvNow small{color:#b5cfc9;font-size:13px}
+.lvNow b{font-size:clamp(38px,11vw,64px);line-height:1;color:#7fe0cd}
+.lvDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#43d6b5;margin-inline-end:8px}.lv.old .lvDot{background:var(--red)}
+.lvTwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lvTwo p{margin:0 0 4px;font-size:14px}.lvTwo b{font-size:clamp(26px,7vw,38px)}.lvTwo small{display:block;color:#bac2ce;font-size:12.5px}
+.lvBars{display:flex;align-items:flex-end;gap:3px;height:92px;direction:ltr}.lvBars i{flex:1;min-width:0;background:var(--teal);border-radius:3px 3px 0 0;min-height:2px}
+.lvDays{display:flex;gap:6px;direction:ltr;align-items:flex-end}.lvDays div{flex:1;min-width:0;text-align:center;font-size:11px;color:#bac2ce}.lvDays span{display:flex;align-items:flex-end;height:110px;background:none}.lvDays i{display:block;width:100%;background:#2b6f66;border-radius:3px 3px 0 0;position:relative;min-height:2px}.lvDays i em{position:absolute;inset:auto 0 0 0;background:var(--gold);border-radius:0}
+.lvTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.lvTiles section{padding:13px 15px}.lvTiles p{margin:0;font-size:12.5px;color:#bac2ce}.lvTiles b{font-size:25px}.lvTiles small{display:block;font-size:12px;color:#bac2ce}
+.lvRows{display:grid;gap:9px}.lvRows div{display:grid;grid-template-columns:minmax(84px,130px) 1fr auto;align-items:center;gap:10px;font-size:13.5px}.lvRows span{height:9px;border-radius:5px;background:var(--panel2);overflow:hidden}.lvRows i{display:block;height:100%;background:var(--teal);border-radius:5px}
+.lvPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.lvGoal{height:12px;border-radius:7px;background:var(--panel2);overflow:hidden;margin:8px 0 0}.lvGoal i{display:block;height:100%;background:var(--gold)}
+.lvKey{display:flex;gap:16px;font-size:12px;color:#bac2ce;margin-top:8px}.lvKey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
+.lvNote{font-size:12.5px;color:#bac2ce;margin:0;line-height:1.7}
+.lvChip{direction:rtl;margin:8px 0;font-size:14px}.lvChip b{color:#7fe0cd;font-size:19px;font-variant-numeric:tabular-nums}
 .hourLog{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 16px}
 .hourLog h3{margin:0 0 8px;font-size:15px}.hourLog h4{margin:14px 0 6px;font-size:13px;color:var(--gold)}
 .hourCard strong{color:var(--teal);font-size:13px}.hourCard ul{margin:4px 0 10px;padding-inline-start:20px;font-size:14px;line-height:1.7}
@@ -740,6 +762,7 @@ function renderOverview() {
     const now = (nowSec?.lines || []).filter(l => l.kind === "item" && !l.done);
     card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct.toFixed(1)}%${isSaber(p)?" tasks":""}`)), bar, updEl(c));
     const fc=forecastEl(p,c,true); if(fc) card.append(fc);
+    if (isSaber(p)) card.append(liveChip());
     const act = activeEl(c.model, 6, 110); if (act) card.append(act);
     if (nowSec && nowSec.title.toLowerCase() !== "now") card.append(el("div", { class: "upd", dir: "auto" }, nowSec.title + ":"));
     if (now.length) card.append(el("ul", {}, ...now.slice(0, 5).map(i => el("li", { dir: "auto" }, i.text))));
@@ -774,6 +797,7 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
 const patches = [
+  {id:"live",name:"لايف",order:"اللاعبين دلوقتي",views:[["live","لايف"]]},   // owner 26 Dec 2026 21:56
   {id:"now",name:"القاهرة الكبيرة",order:"الحالي",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
   {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
@@ -978,6 +1002,7 @@ function saberBars(p) {
   const main=tabBar("patchTabs","باتشات صابر",patches.filter(x=>x.views||onlineTitle()).map(x=>({id:x.id,name:x.name,small:x.order+(typeof share[x.id]==="number"?" · "+Math.round(share[x.id])+"%":""),on:x===open,go:()=>openPatch(x)})));
   if(online) return [main,fileTabs(p)];
   patchLast[open.id]=patchChoice;
+  if(open.views.length===1) return [main];
   const g=c?.plan?planGroups(c):null, small={progress:"والخريطة",gulf:"والخريطة",wishes:"والخريطة",all:"للتعديل"};
   return [main,tabBar("titleTabs",open.name,open.views.map(([id,name])=>({id,name,small:small[id]||(g?g[id].length+(id==="fans"?" اقتراح":id==="bugs"?" مشكلة":" فاضل"):"…"),on:id===patchChoice,go:()=>openView(id)})))];
 }
@@ -985,6 +1010,7 @@ function saberView(host,c) {   // his own views; the board of main is drawn by r
   const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:patchChoice==="all"?"auto":"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
   host.append(panel);
   if(patchChoice==="all") return panel;
+  if(patchChoice==="live") { panel.append(liveView()); return null; }
   if(patchChoice==="progress") panel.append(updateBar("now"),hourLog());
   else if(patchChoice==="gulf"||patchChoice==="wishes") panel.append(updateBar(patchChoice));
   else renderPatchList(panel,c);
@@ -1131,6 +1157,87 @@ function renderSettings(err) {
   m.append(box);
   renderNav();
 }
+
+/* ---------- live numbers of the game (owner 26 Dec 2026 21:56) ----------
+   Google Analytics (Firebase) -> a small script of his own Google account that gives totals only -> this page. Its address and key are in the private repo
+   (PROJECT_MEMORY/HQ_LIVE.json on the plan branch), so whoever opens this page without his GitHub token sees nothing. Source: PROJECT_MEMORY/HQ_LIVE in the game's repo. */
+const LIVE_FILE = "PROJECT_MEMORY/HQ_LIVE.json", LIVE_EVERY = 45000;
+let liveDoor = null, liveData = null, liveAt = 0, liveBusy = false, liveSays = "";
+const num = n => Math.round(n || 0).toLocaleString("en-US");
+const liveSeen = () => document.querySelector(".lv, .lvChip");
+async function askLive(force) {
+  if (!token || liveBusy || !force && Date.now() - liveAt < LIVE_EVERY) return;
+  liveBusy = true;
+  try {
+    if (!liveDoor) {
+      try { liveDoor = JSON.parse((await getFile("YoumietShoghl", LIVE_FILE, planRef)).text); }
+      catch (e) { throw new Error(e.status === 404 ? "لسه ماتربطتش بجوجل" : "مش قادر أقرا عنوان الداتا"); }
+    }
+    // text/plain: a plain request, so the browser does not ask Google first
+    const r = await fetch(liveDoor.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: liveDoor.key, game: "saber" }) });
+    const j = await r.json();
+    if (j.error) throw new Error("جوجل رفض الطلب");
+    if (j.live?.at) liveData = j;
+    liveSays = j.live?.problem || !j.live?.at ? "جوجل مش بيرد، دي آخر أرقام وصلت" : "";
+    liveAt = Date.now();
+  } catch (e) { liveSays = e instanceof TypeError ? "مفيش نت أو جوجل مش بيرد" : e.message; liveAt = Date.now() - LIVE_EVERY + 15000; }
+  liveBusy = false;
+  drawLive();
+}
+function drawLive() {
+  document.querySelectorAll(".lv").forEach(n => n.replaceWith(liveView(true)));
+  document.querySelectorAll(".lvChip").forEach(n => n.replaceWith(liveChip(true)));
+}
+function liveChip(drawn) {
+  if (!drawn) setTimeout(askLive);
+  return el("div", { class: "lvChip", lang: "ar" }, el("i", { class: "lvDot" }), liveData ? el("b", {}, num(liveData.live.five)) : "", liveData ? " بيلعبوا دلوقتي" : liveSays || "بيقرا اللاعبين…");
+}
+const region = new Intl.DisplayNames(["ar"], { type: "region" });
+const place = id => { try { return id && id !== "(not set)" ? region.of(id) : "غير معروف"; } catch (e) { return id; } };
+const goalOf = n => { for (let k = 1000; ; k *= 10) for (const m of [1, 1.5, 2, 3, 5, 7.5]) if (k * m > n) return k * m; };
+function liveRows(list, name = x => x) {
+  const most = Math.max(1, ...list.map(x => x[1]));
+  return el("div", { class: "lvRows" }, ...list.map(([k, v]) => { const i = el("i"); i.style.width = v / most * 100 + "%"; return el("div", {}, el("bdi", {}, name(k)), el("span", {}, i), el("b", {}, num(v))); }));
+}
+function liveView(drawn) {
+  if (!drawn) setTimeout(askLive);
+  const box = el("div", { class: "lv", lang: "ar" }), L = liveData?.live, D = liveData?.days;
+  const again = el("button", { onclick: () => { again.disabled = true; askLive(true).then(() => { again.disabled = false; }); }, title: "حدّث" }, "⟳ حدّث");
+  box.append(el("section", { class: "lvHead" }, el("img", { src: "../assets/osta-saber.webp", alt: "" }), el("div", {}, el("p", {}, "إحصائيات اللعبة"), el("h2", {}, "الأسطى صابر")),
+    el("div", {}, L ? "آخر تحديث " + new Date(L.at).toLocaleTimeString("en-GB") : "", el("br"), again)));
+  if (!L) { box.append(el("p", { class: "lvNote" }, liveSays || "بيقرا الأرقام…")); return box; }
+  if (liveSays || Date.now() - new Date(L.at) > 300000) { box.classList.add("old"); box.append(el("p", { class: "lvNote" }, liveSays || "الأرقام دي قديمة شوية")); }
+  box.append(el("section", { class: "lvNow" }, el("div", {}, el("p", {}, el("i", { class: "lvDot" }), "بيلعبوا دلوقتي"), el("small", {}, num(L.half) + " في آخر نص ساعة")), el("b", {}, num(L.five))));
+  if (D?.at) {
+    const back = D.back || 0, goal = goalOf(D.players), bar = el("i"); bar.style.width = D.players / goal * 100 + "%";
+    box.append(el("div", { class: "lvTwo" },
+      el("section", {}, el("p", {}, "اللاعبين"), el("b", {}, num(D.players)), el("small", {}, "آخر 90 يوم"), el("div", { class: "lvGoal" }, bar), el("small", {}, "الهدف الجاي " + num(goal))),
+      el("section", {}, el("p", {}, "رجعوا للعبة"), el("b", {}, num(back)), el("small", {}, (D.players ? Math.round(back / D.players * 100) : 0) + "% من اللاعبين خلال 90 يوم"))));
+  }
+  const most = Math.max(1, ...L.minutes);
+  box.append(el("section", {}, el("h3", {}, "اللاعبين دقيقة بدقيقة، آخر نص ساعة"), el("div", { class: "lvBars", role: "img", "aria-label": "من " + num(Math.min(...L.minutes)) + " لـ " + num(most) + " لاعب في الدقيقة" },
+    ...L.minutes.map((v, i) => { const b = el("i", { title: (30 - i) + " دقيقة: " + num(v) }); b.style.height = v / most * 100 + "%"; if (i === 29) b.style.opacity = .4; return b; }))));
+  const ev = L.events || {}, wk = D?.week || {}, by = D?.by || [], t = by[by.length - 1], y = by[by.length - 2];
+  const tile = (name, value, small) => el("section", {}, el("p", {}, name), el("b", {}, value), small ? el("small", {}, small) : null);
+  box.append(el("div", { class: "lvTiles" },
+    tile("مهمات بدأت", num(ev.mission_start?.[0]), "آخر نص ساعة"), tile("مهمات خلصت", num(ev.mission_end?.[0]), "آخر نص ساعة"),
+    tile("نزّلوها دلوقتي", num(ev.first_open?.[1]), "أول فتح، آخر نص ساعة"),
+    y ? tile("لاعبين جداد امبارح", num(y[2]), "النهارده لحد دلوقتي " + num(t[2])) : null,
+    D?.nextDay != null ? tile("رجعوا تاني يوم", Math.round(D.nextDay * 100) + "%", "لاعبين آخر أسبوع") : null,
+    D?.at ? tile("وقت اللعب للاعب", num(D.minutesEach) + " دقيقة", num(D.sessionsEach) + " مرات فتح") : null,
+    tile("باقة الداعم", num(wk.sup_purchased?.[0]), "اتباعت آخر 7 أيام")));
+  if (by.length) {
+    const high = Math.max(1, ...by.map(x => x[1]));
+    box.append(el("section", {}, el("h3", {}, "آخر أسبوعين"), el("div", { class: "lvDays" }, ...by.map(([d, a, n], i) => { const c = el("i", { title: num(a) + " لاعب، منهم " + num(n) + " جديد" }), f = el("em"); c.style.height = a / high * 100 + "%"; f.style.height = a ? Math.min(100, n / a * 100) + "%" : 0; c.append(f); return el("div", {}, el("span", {}, c), Number(d.slice(6))); })),
+      el("div", { class: "lvKey" }, el("span", {}, el("i", { style: "background:#2b6f66" }), "كل اللاعبين"), el("span", {}, el("i", { style: "background:var(--gold)" }), "الجداد")),
+      el("p", { class: "lvNote" }, "أعلى يوم " + num(high) + ". رقم النهارده بيكمل لحد بكرة، جوجل بيجمّع اليوم بالراحة.")));
+  }
+  box.append(el("div", { class: "lvPair" }, el("section", {}, el("h3", {}, "بيلعبوا منين"), liveRows(L.countries || [], place)),
+    el("section", {}, el("h3", {}, "النسخة اللي معاهم"), liveRows(L.versions || []), el("h3", { style: "margin-top:16px" }, "الجهاز"), liveRows(L.platforms || [], x => x === "Android" ? "أندرويد" : x === "iOS" ? "آيفون" : x))));
+  return box;
+}
+setInterval(() => { if (!document.hidden && liveSeen()) askLive(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && liveSeen()) askLive(); });
 
 /* ---------- wiring ---------- */
 $("#saveBtn").addEventListener("click", save);
