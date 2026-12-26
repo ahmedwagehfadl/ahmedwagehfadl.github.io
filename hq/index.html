@@ -760,7 +760,7 @@ function renderOverview() {
     const bar = el("div", { class: "bar" }, el("i")); bar.firstChild.style.width = pr.pct + "%";
     const nowSec = findSec(c.model, "Now") || c.model.sections.find(s => s.lines.some(l => l.kind === "item" && !l.done));
     const now = (nowSec?.lines || []).filter(l => l.kind === "item" && !l.done);
-    card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct.toFixed(1)}%${isSaber(p)?" tasks":""}`)), bar, updEl(c));
+    card.append(el("h4", {}, p.name, el("span", {}, `${pr.done}/${pr.total} · ${pr.pct.toFixed(1)}%${isSaber(p)?" tasks":""}`)), bar, updEl(c) || "");
     const fc=forecastEl(p,c,true); if(fc) card.append(fc);
     if (isSaber(p)) card.append(liveChip());
     const act = activeEl(c.model, 6, 110); if (act) card.append(act);
