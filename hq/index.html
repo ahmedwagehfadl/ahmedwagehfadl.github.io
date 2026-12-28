@@ -1123,6 +1123,24 @@ async function renderQuickActions(panel) {
       el("h4",{},a.title),el("p",{},a.summary),preview,el("footer",{},copy,state)));
   }
   panel.append(grid);
+  if(quickActions.claude) {
+    const field=el("textarea",{readonly:"",rows:12,dir:"rtl","aria-label":"برومبت تسليم الجداول إلى Claude",spellcheck:"false"});
+    field.value=quickActions.claude;
+    const state=el("span",{role:"status"});
+    const preview=el("details",{class:"qaInfo"},el("summary",{},"عرض برومبت تسليم المتابعة إلى Claude"),field);
+    const copy=el("button",{type:"button",class:"primary",onclick:async()=>{
+      try{
+        const latest=await readQuickActions();
+        if(latest.claude!==field.value){await renderQuickActions(panel);return;}
+        await navigator.clipboard.writeText(field.value);
+        state.textContent="اتنسخ ✓";
+      }catch{preview.open=true;field.focus();field.select();state.textContent="اختار نسخ من جهازك";}
+    }},"نسخ برومبت Claude");
+    panel.append(el("section",{class:"qaCard",style:"margin-top:16px"},
+      el("h4",{},"تسليم الجداول لمشغّل تاني"),
+      el("p",{},"وقّف الجداول القديمة واستنى الجولة الحالية تخلص قبل تسليم المتابعة. النسخ وحده ما بيوقفش ولا بيشغّل أي مهمة."),
+      preview,el("footer",{},copy,state)));
+  }
 }
 function saberView(host,c) {   // his own views; the board of main is drawn by renderBoard
   const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:patchChoice==="all"?"auto":"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
