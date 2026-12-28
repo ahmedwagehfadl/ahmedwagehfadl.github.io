@@ -278,6 +278,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .saberBiz .proofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px}
 .sponsorLive{margin-bottom:20px}.sponsorLive h3{margin:8px 0;color:#7be2c8}.bizFields,.brStats{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.bizFields label{flex:1;min-width:132px;font-size:14px}.bizFields input,.bizFields select{display:block;width:100%;margin:1px 0;padding:9px;border-radius:8px;border:1px solid #586476;color:#f8fafc;background:#131821}.brStats div{flex:1 1 152px;background:#123834;padding:14px;border-radius:12px}.brStats b{font-size:26px;color:#8cebd9;display:block}.bizHint,.sponsorLive [role=status]{color:#c3cdda;font-size:14px}.offerCard{background:#fffaf0;color:#172f33;padding:22px;border-radius:12px;line-height:1.75;margin-block:16px;font-family:Arial,sans-serif}.offerCard:empty{display:none}.offerCard img{width:100%;max-height:225px;object-fit:contain}.offerCard h2,.saberBiz .offerCard h2,.saberBiz .offerCard h3,.offerCard h3{color:#145951;margin:8px 0}.offerCard small{display:block;color:#465458}.offerCard a,.saberBiz .offerCard a{color:#165c5b;margin-inline-end:12px}.offerCard .bizRank{font-weight:bold;color:#8b411e}.offerCard p{margin:8px 0}.sponsorLive button:disabled,.sponsorEmails button:disabled{opacity:.45}#printSaber{display:none}
 @media print{body:has(#printSaber)>*:not(#printSaber){display:none!important}body:has(#printSaber),html:has(#printSaber){display:block!important;overflow:visible!important;height:auto!important;margin:0!important;padding:0!important;background:white!important}#printSaber{display:block!important;font-size:11pt;line-height:1.5;margin:0;padding:6mm;print-color-adjust:exact}#printSaber img{max-height:55mm}#printSaber a{font-size:10pt}}
+.bizSamples summary{cursor:pointer;line-height:1.55;padding:.6rem 0;direction:ltr;text-align:left;font-weight:bold}.bizSamples pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;text-align:left;font-family:inherit}.bizSamples details{border-bottom:1px solid #8794ab55;padding:.4rem 0}.bizSamples{min-width:0;max-width:100%}
 </style>
 </head>
 <body>
@@ -1305,6 +1306,22 @@ function sponsorPanel(box,d,picker,ar,en,anchor,copy){
    const r=rate.value,b=asNum(badge.value),s=sim.value,g=games.value;
    return english?("Google Play Egypt · "+viewDate(playAt)+" Cairo · "+r+"/5"+(s?" · #"+s+" free simulation games":"")+(g?" · #"+g+" free phone games":"")+" · "+b+"+ downloads worldwide."):("جوجل بلاي مصر، "+viewDate(playAt)+" بتوقيت القاهرة. التقييم "+r+" من ٥"+(s?"، رقم "+s+" في ألعاب المحاكاة المجانية":"")+(g?"، رقم "+g+" بين ألعاب الهاتف المجانية":"")+". شارة التنزيلات عالميًا "+b+" أو أكثر.");
  };
+ const inv=d.inventory, stockOK=()=>inv&&v.value.trim()===inv.version&&start.value===d.release.date&&inv.version===d.release.version;
+ const inventory=eng=>stockOK()?(eng?inv.egypt+" roadside boards on the Egypt map, plus "+inv.parisRoad+" roadside and "+inv.parisCafe+" café placements in Paris.":"على خريطة مصر "+inv.egypt+" يافطة طرق. وفي باريس "+inv.parisRoad+" على الطرق و"+inv.parisCafe+" عند الكافيهات."):"";
+ const extra=eng=>eng?"We can refresh artwork remotely and add sites in future updates.":"نقدر نغيّر التصميم عن بُعد ونضيف مواقع في تحديثات جاية.";
+ const proof="See how invested players are in Saber’s story. In our Google Play reviews, they’re asking for longer missions and even a motorbike to explore the city.";
+ const samples=el("div",{class:"bizSamples"}),notice=el("p",{class:"bizHint"});
+ const drafts=(d.contacts||[]).filter(([name])=>d.outreach?.[name]).map(([name,person,email])=>{
+   const body=el("pre",{dir:"ltr",lang:"en"}), use=el("button",{type:"button"},"اختار "+name+" للعرض والإيميل");
+   use.onclick=()=>{picker.value=name;draw();const e=box.querySelector(".sponsorEmails");e.open=true;e.scrollIntoView({block:"start"})};
+   samples.append(el("details",{},el("summary",{},name+" · "+d.outreach[name][0]),el("p",{},person," · ",el("b",{dir:"ltr"},email)),body,use));
+   return {name,body};
+ });
+ function draft(name,ready){
+   const [subject,hi,open,scene,cta]=d.outreach?.[name]||["Which phone will Saber buy?","Hi "+name+" Egypt team,","Could Saber take his first order on a gifted "+name+"?","He could buy an upgrade as his delivery business grows.","Could we talk for 15 minutes next week?"];
+   const data=ready?(storeTxt(true)+"\nFirebase · Android worldwide · retrieved "+viewDate(m.at)+" Cairo (partial day). "+asNum(m.all.app_open[0])+" unique users opened the game since 22 Dec 2026. Billboards launched on 26 Dec outside the starting alley. On v"+m.version+", "+asNum(m.release.sign_seen[0])+" users met our visibility criteria since "+date(m.since)+" across all creatives."+(m.all.limited||m.release.limited?" Reporting limits apply.":"")):"";
+   return [subject,hi,open,scene,proof,data,"4.8M TikTok video views (13–26 Dec 2026). Multiplayer and a short series are planned.",[inventory(true),extra(true)].filter(Boolean).join(" "),cta,"Ahmed Fadl | AF Gaming"].filter(Boolean).join("\n\n");
+ }
  function report(eng){
    const brand=picker.value;
    if(!fresh())return "";
@@ -1312,26 +1329,22 @@ function sponsorPanel(box,d,picker,ar,en,anchor,copy){
    const caveat=m.all.limited||m.release.limited?(eng?" Analytics applied reporting limits.":" توجد قيود على بيانات التقرير."):"";
    const statement=eng? a+" unique Android users opened Osta Saber since 22 December 2026. Billboards were introduced on 26 December. On version "+ver+" alone, "+b+" users met the visibility criteria from its release day ("+day+"). Placements are on selected routes beyond the starting alley.": "فتح اللعبة "+a+" مستخدم أندرويد مختلف من ٢٢ ديسمبر ٢٠٢٦. أضفنا اليافطات في تحديث ٢٦ ديسمبر على طرق مختارة خارج حارة البداية. على إصدار "+ver+" وحده، سجّلنا ظهورًا مؤهلاً لـ"+b+" مستخدم من يوم نزوله "+day+".";
    const stamp=(eng?"Firebase · All markets · Retrieved ":"Firebase · كل الأسواق · سُحبت البيانات ")+ts+(eng?" Cairo time. Today is partial.":" بتوقيت القاهرة. بيانات اليوم جزئية.")+caveat;
-   return {statement,stamp,mail:(eng?[
-    "Which phone will Saber buy? | "+brand+" × Osta Saber",
-    "Hi "+brand+" Egypt team,",
-    "Saber delivers goods by trike. Could his first phone be a gift from "+brand+", and your flagship the one he buys with his in-game earnings?",
-    storeTxt(true),statement+" "+stamp,
-    "Our TikTok videos drew 4.8M views on 13–26 December 2026. We can refresh billboard artwork remotely without a game update. Multiplayer and a short in-game series are planned.",
-    "Could we discuss a 14-day pilot in a 15-minute call?","Ahmed Fadl | AF Gaming"
-   ]:[
+   return {statement,stamp,mail:eng?draft(brand,true):[
     "صابر هيشتري أنهي موبايل؟ | "+brand+" × الأسطى صابر",
     "أهلًا فريق "+brand+" في مصر،",
     "صابر بدأ بتروسيكل. إيه رأيكم أول موبايل يجيله هدية يكون منكم، ولما شغله يكبر يشتري موديلكم الرائد من أرباحه داخل اللعبة؟",
+    "بصوا على تعليقات جوجل بلاي. فيه لاعبين بيطلبوا مهمات أطول وطرق جديدة لاستكشاف عالم صابر. فرصة اختيار أول موبايل ليه موجودة وإحنا بنخطط للتحديثات الجاية.",inventory(false),extra(false),
     storeTxt(false),statement+" "+stamp,
-    "فيديوهاتنا على تيك توك حققت ٤٫٨ مليون مشاهدة من ١٣ إلى ٢٦ ديسمبر ٢٠٢٦. نقدر نبدّل تصميم اليافطات عن بُعد من غير تحديث للعبة. وبنحضّر للعب الجماعي أونلاين ومسلسل قصير من جوه اللعبة.",
+    "فيديوهاتنا على تيك توك حققت ٤٫٨ مليون مشاهدة من ١٣ إلى ٢٦ ديسمبر ٢٠٢٦. وبنحضّر للعب الجماعي أونلاين ومسلسل قصير من جوه اللعبة.",
     "يناسبكم مكالمة ١٥ دقيقة نناقش فيها تجربة لمدة أسبوعين؟","أحمد فضل | AF Gaming"
-   ]).filter(Boolean).join("\n\n")};
+   ].filter(Boolean).join("\n\n")};
  }
  function draw(){
   const eng=lang.value==="en",t=(a,b)=>eng?b:a;
   const valid=fresh(),ready=valid&&verified();
   print.disabled=!ready;
+  notice.textContent=(stockOK()?inventory(false)+" إجمالي "+(inv.egypt+inv.parisRoad+inv.parisCafe)+" موقع بوجهين لكل موقع. "+extra(false):"راجع حصر اليافطات للإصدار ده. أخفينا عدد المواقع من الإيميل والعرض.")+" "+(ready?"النماذج بالأرقام المحدثة.":"معاينة بدون أرقام المتجر وFirebase لحين تأكيدها.");
+  for(const item of drafts)item.body.textContent=draft(item.name,ready);
   status.textContent=verified()?"تم تأكيد بيانات المتجر "+viewDate(playAt)+" بتوقيت القاهرة.":"التقييم والترتيب غير مؤكدين حاليًا. العرض للمعاينة فقط.";
   box.querySelectorAll(".sponsorEmails button").forEach(x=>x.disabled=!ready);
   ar.textContent=ready?report(false).mail:"راجع المتجر وحدّث Firebase لإتاحة الإيميل بالأرقام الجديدة.";
@@ -1347,6 +1360,8 @@ function sponsorPanel(box,d,picker,ar,en,anchor,copy){
     verified()?el("p",{class:"bizRank"},storeTxt(eng)):null,
     el("h3",{},t("الوصول داخل اللعبة","In-game reach")),el("p",{},values.statement),el("small",{},values.stamp),
     el("p",{},t("القياس يشمل كل التصميمات ويشترط ثانية تراكمية على الأقل وارتفاع ٥٪ من الشاشة وخط رؤية واضح لمركز اليافطة. الوصول يختلف حسب مسار اللعب والإصدار.", "Across all creatives, the visibility rule requires at least one accumulated second, 5% of screen height and a clear line of sight to the centre. Reach depends on route and app version.")),
+    el("p",{},[inventory(eng),extra(eng)].filter(Boolean).join(" ")),
+    el("p",{},anchor(t("اقرأ آراء اللاعبين","Read player reviews"),d.links["Google Play Egypt"])," ",t("نقدر نختار أول موبايل لصابر معاكم وإحنا بنخطط للمشهد.","Help choose Saber’s first phone while we plan the scene.")),
     el("h3",{},t("تجربة مقترحة لمدة ١٤ يومًا","A proposed 14-day pilot")),
     el("p",{},t("تصميمان نبدّلهما عن بُعد عند تحميل الحملة من غير تحديث للعبة، وريل وتقرير نتائج. فيديوهات تيك توك حققت ٤٫٨ مليون مشاهدة من ١٣ إلى ٢٦ ديسمبر ٢٠٢٦. نخطط للعب الجماعي أونلاين ومسلسل قصير داخل اللعبة.","Two creatives, one reel and a results report. We can refresh artwork remotely when the campaign loads. TikTok recorded 4.8M video views on 13–26 December 2026. Multiplayer and a short in-game series are planned.")),
     el("p",{dir:"ltr"},"Ahmed Fadl · AF Gaming · ",anchor("ahmedwageehfadl@gmail.com","mailto:ahmedwageehfadl@gmail.com")),el("div",{dir:"ltr"},...Object.entries(d.links).map(([k,url])=>anchor(k,url))));
@@ -1375,6 +1390,7 @@ function sponsorPanel(box,d,picker,ar,en,anchor,copy){
  picker.addEventListener("change",draw);lang.onchange=draw;
  region.append(el("h3",{},"أرقام العرض وقت الإرسال"),el("p",{},"اليفط بدأت في 1.1.0 يوم 26/12/2026. الفلتر على آخر إصدار راجعناه في الإنتاج. أكّد رقم النسخة ويوم نزولها من Play Console عند أي تحديث جديد."),
  el("div",{class:"bizFields"},label("الإصدار",v),label("بداية الطرح",start),refresh),desc,stats,archive,check,el("div",{class:"bizFields"},label("الشركة",picker),label("لغة العرض",lang),print),card);
+ if(drafts.length)region.append(el("h3",{},"نماذج الإيميلات بالإنجليزي لكل شركة"),notice,samples,el("p",{},...Object.entries(d.links).map(([k,url])=>anchor(k,url))));
  box.prepend(region);check.open=true;
  const timer=setInterval(()=>{if(!box.isConnected){clearInterval(timer);return}if(playAt&&!verified()){playAt=0;draw()}if(!document.hidden&&!refresh.disabled&&m&&Date.now()-Date.parse(m.at)>180000)update()},15000);
  update();
