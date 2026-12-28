@@ -230,6 +230,42 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .qaNote{background:var(--panel2);border-inline-start:3px solid var(--gold)}
 .qaNote p{margin:4px 0;color:#d4deed}.qaNote strong{color:#f0d397}.qaNote small{color:#b4bdcc}
 .patchBlock .qaNote{margin:10px}.qaIntro button{min-height:40px}
+.storyDesk{--accent:var(--gold);line-height:1.75;color:var(--text);overflow-wrap:anywhere}
+.storyDesk.rich{--accent:var(--teal)}
+.storyDesk .storyLead,.storyCard{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.storyLead{padding:16px 20px;box-shadow:inset -3px 0 var(--accent)}
+.storyLead h3{margin:2px 0;font-size:21px}
+.storyDesk p{margin:4px 0 0;color:#c7cdda}
+.storyDesk .storyKicker,.storyDesk dt,.storyDesk .storyNo{font-weight:700;color:var(--accent)}
+.storyKicker{font-size:13px}
+.storyDesk summary{cursor:pointer;list-style:none}
+.storyDesk summary::-webkit-details-marker{display:none}
+.storyGuide summary{margin-top:10px;font-weight:bold;color:var(--accent)}
+.storyDesk summary:focus-visible,.storyDesk button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.storyGuide summary:before,.storyCard summary:after{content:"＋";margin-left:7px}
+.storyDesk details[open]>summary:after,.storyDesk details[open].storyGuide>summary:before{content:"−"}
+.storyDesk details[open].storyGuide>summary:after{content:none}
+.storyDesk dl{margin:0}
+.storyDesk dt{margin-top:10px;font-size:14px}
+.storyDesk dd{margin:1px 0 0}
+.storyTools{display:flex;gap:8px;align-items:center;margin:15px 0;flex-wrap:wrap}
+.storyTools input,.storyTools select{box-sizing:border-box;min-width:0;max-width:100%;padding:10px 12px;color:var(--text);font:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.storyTools input{flex:1 1 240px}
+.storyTools select{flex:0 1 240px}
+.storyTools output{color:#bdc6d6;font-variant-numeric:tabular-nums;margin-inline-start:auto}
+.storyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));align-items:start;gap:12px}
+.storyCard{min-width:0}
+.storyCard:hover{border-color:#697481}
+.storyCard[open]{border-color:var(--accent)}
+.storyCard summary{padding:15px;display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:0 10px}
+.storyCard summary:after{grid-column:3;grid-row:1;margin:0;color:var(--accent);font-size:19px}
+.storyCard summary p{grid-column:1/-1;margin-top:12px;font-size:15px}
+.storyNo{border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:center;line-height:40px;font-size:18px}
+.storyCard strong{display:block;font-size:17px}
+.storyCard small{color:#b4bdcc;font-size:12px}
+.storyBody{border-top:1px solid var(--line);margin:0 15px 15px}
+.storyBody button{margin-top:14px;color:var(--accent);font-weight:bold;max-width:100%;white-space:normal}
+@media(max-width:600px){.storyTools select{flex:1 1 150px}.storyLead{padding:12px 14px}.storyDesk .storyGrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -300,7 +336,10 @@ const b64enc = s => { const by = new TextEncoder().encode(s); let bin = ""; for 
 
 async function getFile(repo, file, ref="main") {
   const j = await gh(`/repos/${OWNER}/${repo}/contents/${file.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}&t=${Date.now()}`);
-  return { text: b64dec(j.content), sha: j.sha };
+  // GitHub may omit inline base64 for large plans. Read the same revision by blob ID.
+  const body=(j.encoding==="none" || (!j.content && j.size>0))?await gh("/repos/"+OWNER+"/"+repo+"/git/blobs/"+j.sha):j;
+  if(!body.content && j.size>0) throw Error("File content unavailable");
+  return { text: b64dec(body.content), sha: j.sha };
 }
 
 /* ---------- TASKS.md parse / serialize ---------- */
@@ -411,9 +450,9 @@ async function loadAll() {
   await Promise.all(projects.map(p => loadRepo(p).catch(e => { cache[p.id] = { error: e.message }; })));
   status("Up to date", "ok");
   renderNav();
-  const quickLink = location.hash === "#YoumietShoghl/quick";
-  if (quickLink) patchChoice="quick";
-  const want = quickLink ? "YoumietShoghl" : location.hash.slice(1);
+  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife)$/);
+  if(deep) patchChoice=deep[1];
+  const want=deep?"YoumietShoghl":location.hash.slice(1);
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
 }
 const proj = id => projects.find(p => p.id === id);
@@ -751,7 +790,7 @@ function show(target) {
   if (ops.length && target !== current && !confirm("You have unsaved changes. Discard them?")) return;
   if (target !== current && ops.length) { ops = []; loadRepo(proj(current)).then(() => { renderNav(); }); markDirty(); }
   current = target;
-  history.replaceState(null, "", target.startsWith("__") ? location.pathname : "#" + target + (isSaber(proj(target)) && patchChoice==="quick" ? "/quick" : ""));
+  history.replaceState(null, "", target.startsWith("__") ? location.pathname : "#" + target + (isSaber(proj(target)) ? viewPath(patchChoice) : ""));
   $("#saveBtn").style.display = target.startsWith("__") ? "none" : "";
   renderNav();
   if (target === "__overview") renderOverview();
@@ -828,12 +867,15 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
 /* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02 and 02:11: Cairo now, then the Gulf, then the players' requests, then online).
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
+const viewPath=id=>["quick","series","richlife"].includes(id)?"/"+id:"";
 const patches = [
   {id:"live",name:"لايف",order:"اللاعبين دلوقتي",views:[["live","لايف"]]},   // owner 26 Dec 2026 21:56
   {id:"quick",name:"Quick Actions",order:"برومبتات جاهزة",views:[["quick","Quick Actions"]]},
   {id:"now",name:"القاهرة الكبيرة",order:"الحالي",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
   {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
+  {id:"series",name:"مسلسل الأسطى صابر",order:"حلقات · ٤٠ ثانية",views:[["series","المسلسل"]]},
+  {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"تحديات للمستقبل",views:[["richlife","حياة صابر"]]},
   {id:"online",name:"تجربة الأونلاين",order:"الرابع"}   // its tabs are files of their own, see onlineTitle()
 ];
 const patchOf = view => patches.find(x => x.views?.some(([id]) => id === view));
@@ -850,11 +892,13 @@ const doneShare = (items,test) => { const w=items.reduce((a,i)=>a+i.w,0); return
 // Which patch a task of the plan belongs to: the section it stands in decides, and what is in no section of a later patch is the current one.
 // Of the current patch only what is still to do is listed; everything finished is under "التقدم" and on the main board.
 function groupPatches(model) {
-  const groups = {tasks:[],gulfTasks:[],fans:[],bugs:[],clips:[]};
+  const groups = {tasks:[],gulfTasks:[],fans:[],bugs:[],clips:[],series:[],richlife:[]};
   const clip=(key,label,top)=>key==="REEL-PER-FEATURE" || /^WORLD-(?:INDEX|R\d+)$/.test(key) ||
     /^مع تحديث الشكل بعد تحديث المؤجلات|^ريل ٢ يبدأ بآخر لقطة/.test(label) || top && /REELS|TRAILER|^(?:PLAY|FINAL)-VIDEO\b|-CLIP$/.test(key);
   for (const section of model.sections) {
-    const home=/^الأبديت الأساسي اللي بعد الحالي|^مسودة باتش مستقل/.test(section.title)?"gulfTasks":/^طلبات ومشاكل العملاء/.test(section.title)?"fans":"tasks";
+    const home=section.title.startsWith("مسلسل الأسطى صابر")?"series":
+      section.title.startsWith("حياة صابر بعد ما يكون غني")?"richlife":
+      /^الأبديت الأساسي اللي بعد الحالي|^مسودة باتش مستقل/.test(section.title)?"gulfTasks":/^طلبات ومشاكل العملاء/.test(section.title)?"fans":"tasks";
     const parents=[];
     for (const line of section.lines) {
       if(line.kind!=="item") continue;
@@ -886,6 +930,8 @@ function groupPatches(model) {
   }
   const left=g=>[g.root,...g.rows].some(i=>!i.line.done), draft=g=>g.root.key==="PREMIUM-DRAFT";
   groups.gulfTasks.sort((a,b)=>draft(a)-draft(b));   // the old draft of the shop after the plan itself
+  const reel=groups.gulfTasks.find(g=>g.root.key==="LREELS");
+  if(reel) groups.clips.unshift({...reel,title:"ريلز تحديث المدن بعد النشر"});
   groups.tasks=groups.tasks.filter(left); groups.clips=groups.clips.filter(left);
   return groups;
 }
@@ -1031,7 +1077,7 @@ function openView(id) {
   const was=patchChoice; patchChoice=id;
   if(isSaber(proj(current))) renderBoard(); else show(homeOf(proj(current)).id);
   if(!isSaber(proj(current))) { patchChoice=was; return; }   // he kept his unsaved changes: nothing moves
-  history.replaceState(null,"",id==="quick" ? "#YoumietShoghl/quick" : "#YoumietShoghl");
+  history.replaceState(null,"","#YoumietShoghl"+viewPath(id));
   try{localStorage.setItem("afhq.saber.patch",id)}catch{}
 }
 function openPatch(patch) {
@@ -1142,10 +1188,83 @@ async function renderQuickActions(panel) {
       preview,el("footer",{},copy,state)));
   }
 }
+// The story and late-game briefs stay in the authenticated plan. Fold state and searches survive switching tabs.
+const storyFilters={series:{q:"",stage:""},richlife:{q:"",stage:""}};
+const storyOpen=new Set();
+function storyDesk(panel,c,view) {
+  const tv=view==="series", other=tv?"richlife":"series", state=storyFilters[view];
+  const groups=c.plan && planGroups(c)[view];
+  if(!groups?.length){panel.append(el("p",{},"خطة التابة لسه ما اتحمّلتش. جرّب إعادة التحميل."));return;}
+  const split=s=>s.split(" | ").map(x=>x.trim());
+  const fields=g=>split(g.root.label.slice(g.root.key.length).trim());
+  const guide=groups.find(g=>g.root.key.endsWith("-GUIDE"));
+  const cards=groups.filter(g=>g!==guide);
+  const number=n=>Number(n).toLocaleString("ar-EG");
+  const count=number(cards.length), noun=tv?"حلقة":"تحدي";
+  const details=g=>el("dl",{},...g.rows.flatMap(i=>{
+    const [label,...rest]=split(i.label);
+    return rest.length?[el("dt",{},label),el("dd",{},rest.join(" | "))]:[el("dd",{},label)];
+  }));
+  function remember(node,key){
+    node.open=storyOpen.has(key);
+    node.addEventListener("toggle",()=>{
+      if(node.isConnected) node.open?storyOpen.add(key):storyOpen.delete(key);
+    });
+    return node;
+  }
+  function follow(key){
+    Object.assign(storyFilters[other],{q:"",stage:""});
+    storyOpen.add(key);
+    openView(other);
+    const dest=document.getElementById("brief-"+key);
+    if(dest){dest.querySelector("summary").focus({preventScroll:true});dest.scrollIntoView({block:"start"});}
+  }
+  const [title,stage,intro]=guide?fields(guide):[];
+  const lead=el("div",{class:"storyLead"},
+    el("div",{class:"storyKicker"},count+" "+noun+(stage?" · "+stage:"")+" · "+(tv?"خطة المسلسل":"خارج التحديث الحالي")),
+    el("h3",{},title||patchOf(view).name),el("p",{},intro||""),
+    guide?remember(el("details",{class:"storyGuide"},el("summary",{},tv?"التوقيت والحكاية والصوت ومراجعة الحرق":"طريقة اللعب وخطة التجربة"),details(guide)),guide.root.key):null);
+  const normalize=s=>s.toLowerCase().normalize("NFKC").replace(/[ً-ٟـ]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  const grid=el("div",{class:"storyGrid"});
+  const entries=cards.map(g=>{
+    const [name,category,hook,key]=fields(g),id=g.root.key;
+    const link=key && planGroups(c)[other].find(h=>h.root.key===key);
+    const badge=number(id.split("-").pop());
+    const card=remember(el("details",{id:"brief-"+id,class:"storyCard"},
+      el("summary",{},el("span",{class:"storyNo"},badge),
+        el("span",{},el("small",{},category||""),el("strong",{},name||id)),el("p",{},hook||"")),
+      el("div",{class:"storyBody"},details(g),link?el("button",{type:"button",onclick:()=>follow(key)},
+        (tv?"شوف التحدي":"شوف الحلقة")+" "+number(key.split("-").pop())+" · "+fields(link)[0]):null)),id);
+    grid.append(card);
+    return {card,category,hay:normalize([badge,g.root.label,...g.rows.map(i=>i.label)].join(" "))};
+  });
+  const choices=[...new Set(entries.map(e=>e.category).filter(Boolean))];
+  const input=el("input",{type:"search",placeholder:tv?"ابحث باسم الحلقة أو المشهد":"ابحث بالبلد أو التحدي","aria-label":tv?"بحث في الحلقات":"بحث في التحديات"});
+  const select=el("select",{"aria-label":"اختار القسم"},el("option",{value:""},tv?"كل المراحل":"كل الأنشطة"),
+    ...choices.map(ch=>el("option",{value:ch},ch)));
+  const total=el("output",{"aria-live":"polite"});
+  const none=el("p",{},"مفيش نتيجة. جرّب كلمة تانية أو امسح الفلتر.");
+  function filter(){
+    state.q=input.value; state.stage=select.value;
+    const terms=normalize(state.q).trim().split(/\s+/);
+    let shown=0;
+    for(const entry of entries){
+      entry.card.hidden=!!((state.stage&&entry.category!==state.stage)||!terms.every(t=>entry.hay.includes(t)));
+      if(!entry.card.hidden) shown++;
+    }
+    total.textContent=number(shown)+" من "+count; none.hidden=shown>0;
+  }
+  input.value=state.q; select.value=choices.includes(state.stage)?state.stage:"";
+  input.addEventListener("input",filter);select.addEventListener("change",filter);
+  const clear=el("button",{type:"button",onclick:()=>{input.value=select.value="";filter();input.focus();}},"مسح");
+  panel.append(el("div",{class:"storyDesk"+(tv?"":" rich")},lead,el("div",{class:"storyTools"},input,select,clear,total),none,grid));
+  filter();
+}
 function saberView(host,c) {   // his own views; the board of main is drawn by renderBoard
   const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:patchChoice==="all"?"auto":"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
   host.append(panel);
   if(patchChoice==="quick") { renderQuickActions(panel); return null; }
+  if(patchChoice==="series"||patchChoice==="richlife") { storyDesk(panel,c,patchChoice); return null; }
   if(patchChoice==="all") return panel;
   if(patchChoice==="live") { panel.append(liveView()); return null; }
   if(patchChoice==="progress") panel.append(updateBar("now"),hourLog());
@@ -1406,6 +1525,12 @@ $("#reloadBtn").addEventListener("click", () => {
 $("#setBtn").addEventListener("click", () => { if (ops.length && !confirm("Discard unsaved changes?")) return; ops = []; markDirty(); renderSettings(); });
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); } });
 window.addEventListener("beforeunload", e => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("hashchange",()=>{
+  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife)$/);
+  if(deep && proj("YoumietShoghl") && !ops.length && !rowOpen()){
+    patchChoice=deep[1];show("YoumietShoghl");
+  }
+});
 // keep "Updated x min ago" fresh; quietly re-check GitHub every 2 min when nothing is unsaved
 setInterval(() => { renderNav(); if (current === "__overview") renderOverview();
   else if (!ops.length && !document.querySelector(".newrow, .item .edit")) { document.querySelectorAll(".ptitle .upd").forEach(n => { const c = cache[current]; const u = updEl(c, true); if (u) n.replaceWith(u); }); } }, 60000);
@@ -1413,7 +1538,7 @@ setInterval(async () => {
   if (!token || ops.length || current === "__settings" || document.querySelector(".newrow, .item .edit")) return;
   await Promise.all(projects.map(p => loadRepo(p).catch(() => {})));
   if (ops.length || document.querySelector(".newrow, .item .edit")) return;
-  renderNav(); if (current === "__overview") renderOverview(); else if (!(isSaber(proj(current)) && patchChoice==="quick" && document.querySelector(".qaIntro"))) renderBoard();
+  renderNav(); if (current === "__overview") renderOverview(); else if (!(isSaber(proj(current)) && ((patchChoice==="quick" && document.querySelector(".qaIntro")) || document.querySelector(".storyDesk:focus-within")))) renderBoard();
 }, 120000);
 loadAll();
 </script>
