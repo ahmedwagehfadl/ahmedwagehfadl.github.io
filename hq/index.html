@@ -276,6 +276,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .saberBiz img{display:block;width:auto;max-width:100%;margin:8px auto}
 .saberBiz button,.saberBiz select{margin:4px;padding:8px 13px}
 .saberBiz .proofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px}
+.sponsorLive{margin-bottom:20px}.sponsorLive h3{margin:8px 0;color:#7be2c8}.bizFields,.brStats{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.bizFields label{flex:1;min-width:132px;font-size:14px}.bizFields input,.bizFields select{display:block;width:100%;margin:1px 0;padding:9px;border-radius:8px;border:1px solid #586476;color:#f8fafc;background:#131821}.brStats div{flex:1 1 152px;background:#123834;padding:14px;border-radius:12px}.brStats b{font-size:26px;color:#8cebd9;display:block}.bizHint,.sponsorLive [role=status]{color:#c3cdda;font-size:14px}.offerCard{background:#fffaf0;color:#172f33;padding:22px;border-radius:12px;line-height:1.75;margin-block:16px;font-family:Arial,sans-serif}.offerCard:empty{display:none}.offerCard img{width:100%;max-height:225px;object-fit:contain}.offerCard h2,.saberBiz .offerCard h2,.saberBiz .offerCard h3,.offerCard h3{color:#145951;margin:8px 0}.offerCard small{display:block;color:#465458}.offerCard a,.saberBiz .offerCard a{color:#165c5b;margin-inline-end:12px}.offerCard .bizRank{font-weight:bold;color:#8b411e}.offerCard p{margin:8px 0}.sponsorLive button:disabled,.sponsorEmails button:disabled{opacity:.45}#printSaber{display:none}
+@media print{body:has(#printSaber)>*:not(#printSaber){display:none!important}body:has(#printSaber),html:has(#printSaber){display:block!important;overflow:visible!important;height:auto!important;margin:0!important;padding:0!important;background:white!important}#printSaber{display:block!important;font-size:11pt;line-height:1.5;margin:0;padding:6mm;print-color-adjust:exact}#printSaber img{max-height:55mm}#printSaber a{font-size:10pt}}
 </style>
 </head>
 <body>
@@ -1272,6 +1274,112 @@ function storyDesk(panel,c,view) {
   filter();
 }
 // The game plan and aggregate screenshots stay in the authenticated project.
+// Sponsor totals are computed over full ranges by Analytics. Never add daily or version user totals.
+function sponsorMetrics(j,version,since,now=Date.now()){
+ const m=j?.sponsor, pair=x=>Array.isArray(x)&&x.length===2&&x.every(n=>Number.isSafeInteger(n)&&n>=0)&&x[1]>=x[0];
+ const age=now-Date.parse(m?.at);
+ if(!m || m.version!==version || m.since!==since || m.launch!=="2026-12-22" || m.problem || !Number.isFinite(age) || age>300000 || age< -120000 || !pair(m.all?.app_open) || !pair(m.release?.sign_seen) || !pair(m.release?.app_open))return null;
+ return m;
+}
+function sponsorPanel(box,d,picker,ar,en,anchor,copy){
+ const region=el("section",{class:"sponsorLive"}), lang=el("select",{"aria-label":"لغة العرض"},el("option",{value:"ar"},"عربي"),el("option",{value:"en"},"English"));
+ const desc=el("p",{role:"status"}), card=el("article",{class:"offerCard"}), stats=el("div",{class:"brStats"}), archive=el("p",{class:"bizHint"});
+ const param=(name,type,value,attrs={})=>el("input",{type,value,"aria-label":name,dir:"ltr",...attrs});
+ const v=param("إصدار أندرويد","text",d.release.version,{maxlength:11}), start=param("يوم نزول الإصدار","date",d.release.date,{min:"2026-12-26"});
+ const rate=param("التقييم من ٥","number","",{min:1,max:5,step:0.1}), badge=param("حد التنزيلات المكتوب في المتجر","number","",{min:1,step:1});
+ const sim=param("المحاكاة المجانية","number","",{min:1,step:1}),games=param("ألعاب الهاتف المجانية","number","",{min:1,step:1});
+ const label=(title,x)=>el("label",{},title,x);
+ const print=el("button",{type:"button",class:"primary"},"حفظ العرض PDF"), refresh=el("button",{type:"button"},"تحديث Firebase الآن"), confirm=el("button",{type:"button"},"تأكيد مراجعة Google Play وتحديث الأرقام"),status=el("p",{role:"status"});
+ const check=el("details",{class:"checkPlay"},el("summary",{},"مراجعة المتجر قبل الإرسال"),el("p",{},"راجع تاريخ وإصدار الإنتاج، ثم صفحة اللعبة وقائمة ألعاب الهاتف المجانية بمصر. اكتب الأرقام الظاهرة الآن فقط. سيُحذف أي ترتيب غير مؤكد من العرض. التحقق صالح ١٥ دقيقة لهذه الصفحة فقط."),
+ el("p",{},anchor("إصدار الإنتاج",d.release.console),anchor("التقييم وشارة المحاكاة",d.links["Google Play Egypt"]),anchor("ترتيب ألعاب الهاتف",d.refs["Google Play مصر"])),
+ el("div",{class:"bizFields"},label("التقييم من ٥",rate),label("حد التنزيلات مثل 100000",badge),label("ترتيب المحاكاة",sim),label("ترتيب ألعاب الهاتف",games)),confirm,status);
+ const numbers=[rate,badge,sim,games], inputs=[v,start,...numbers];
+ const viewDate=(s,zone="Africa/Cairo")=>new Date(s).toLocaleString("en-GB",{timeZone:zone,day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+ const date=s=>s.split("-").reverse().join("/");
+ let m=null,playAt=0,serial=0;
+ const verified=()=>playAt>0&&Date.now()-playAt<900000;
+ const fresh=()=>m&&Date.now()-Date.parse(m.at)<300000;
+ const asNum=n=>Number(n).toLocaleString("en-US");
+ const storeTxt=english=>{
+   if(!verified())return "";
+   const r=rate.value,b=asNum(badge.value),s=sim.value,g=games.value;
+   return english?("Google Play Egypt · "+viewDate(playAt)+" Cairo · "+r+"/5"+(s?" · #"+s+" free simulation games":"")+(g?" · #"+g+" free phone games":"")+" · "+b+"+ downloads worldwide."):("جوجل بلاي مصر، "+viewDate(playAt)+" بتوقيت القاهرة. التقييم "+r+" من ٥"+(s?"، رقم "+s+" في ألعاب المحاكاة المجانية":"")+(g?"، رقم "+g+" بين ألعاب الهاتف المجانية":"")+". شارة التنزيلات عالميًا "+b+" أو أكثر.");
+ };
+ function report(eng){
+   const brand=picker.value;
+   if(!fresh())return "";
+   const a=asNum(m.all.app_open[0]),b=asNum(m.release.sign_seen[0]),day=date(m.since),ts=viewDate(m.at),ver=m.version;
+   const caveat=m.all.limited||m.release.limited?(eng?" Analytics applied reporting limits.":" توجد قيود على بيانات التقرير."):"";
+   const statement=eng? a+" unique Android users opened Osta Saber since 22 December 2026. Billboards were introduced on 26 December. On version "+ver+" alone, "+b+" users met the visibility criteria from its release day ("+day+"). Placements are on selected routes beyond the starting alley.": "فتح اللعبة "+a+" مستخدم أندرويد مختلف من ٢٢ ديسمبر ٢٠٢٦. أضفنا اليافطات في تحديث ٢٦ ديسمبر على طرق مختارة خارج حارة البداية. على إصدار "+ver+" وحده، سجّلنا ظهورًا مؤهلاً لـ"+b+" مستخدم من يوم نزوله "+day+".";
+   const stamp=(eng?"Firebase · All markets · Retrieved ":"Firebase · كل الأسواق · سُحبت البيانات ")+ts+(eng?" Cairo time. Today is partial.":" بتوقيت القاهرة. بيانات اليوم جزئية.")+caveat;
+   return {statement,stamp,mail:(eng?[
+    "Which phone will Saber buy? | "+brand+" × Osta Saber",
+    "Hi "+brand+" Egypt team,",
+    "Saber delivers goods by trike. Could his first phone be a gift from "+brand+", and your flagship the one he buys with his in-game earnings?",
+    storeTxt(true),statement+" "+stamp,
+    "Our TikTok videos drew 4.8M views on 13–26 December 2026. We can refresh billboard artwork remotely without a game update. Multiplayer and a short in-game series are planned.",
+    "Could we discuss a 14-day pilot in a 15-minute call?","Ahmed Fadl | AF Gaming"
+   ]:[
+    "صابر هيشتري أنهي موبايل؟ | "+brand+" × الأسطى صابر",
+    "أهلًا فريق "+brand+" في مصر،",
+    "صابر بدأ بتروسيكل. إيه رأيكم أول موبايل يجيله هدية يكون منكم، ولما شغله يكبر يشتري موديلكم الرائد من أرباحه داخل اللعبة؟",
+    storeTxt(false),statement+" "+stamp,
+    "فيديوهاتنا على تيك توك حققت ٤٫٨ مليون مشاهدة من ١٣ إلى ٢٦ ديسمبر ٢٠٢٦. نقدر نبدّل تصميم اليافطات عن بُعد من غير تحديث للعبة. وبنحضّر للعب الجماعي أونلاين ومسلسل قصير من جوه اللعبة.",
+    "يناسبكم مكالمة ١٥ دقيقة نناقش فيها تجربة لمدة أسبوعين؟","أحمد فضل | AF Gaming"
+   ]).filter(Boolean).join("\n\n")};
+ }
+ function draw(){
+  const eng=lang.value==="en",t=(a,b)=>eng?b:a;
+  const valid=fresh(),ready=valid&&verified();
+  print.disabled=!ready;
+  status.textContent=verified()?"تم تأكيد بيانات المتجر "+viewDate(playAt)+" بتوقيت القاهرة.":"التقييم والترتيب غير مؤكدين حاليًا. العرض للمعاينة فقط.";
+  box.querySelectorAll(".sponsorEmails button").forEach(x=>x.disabled=!ready);
+  ar.textContent=ready?report(false).mail:"راجع المتجر وحدّث Firebase لإتاحة الإيميل بالأرقام الجديدة.";
+  en.textContent=ready?report(true).mail:"Verify the store and refresh Firebase before copying.";
+  if(!valid){card.replaceChildren();stats.replaceChildren();return;}
+  const values=report(eng);
+  card.dir=eng?"ltr":"rtl";card.lang=lang.value;
+  stats.replaceChildren(...[["فتحوا اللعبة من يوم الإطلاق",m.all.app_open[0]],["فتحوا الإصدار "+m.version,m.release.app_open[0]],["ظهور مؤهل على نفس الإصدار",m.release.sign_seen[0]]].map(([label,n])=>el("div",{},el("b",{dir:"ltr"},asNum(n)),el("span",{},label))));
+  archive.textContent="للمراجعة الداخلية فقط · "+asNum(m.all.app_open[1])+" مرة فتح للعبة، و"+asNum(m.release.sign_seen[1])+" سجل sign_seen مجمّع على "+m.version+". لا نعرض عدد السجلات كمشاهدات ولا نقسم جمهور اليفط على كل لاعبي اللعبة.";
+  card.replaceChildren(el("img",{src:"../assets/osta-saber-feature.png",alt:"Osta Saber"}),el("small",{},ready?"AF GAMING   /   EGYPT   ·   "+picker.value:"معاينة داخلية · في انتظار التأكيد"),
+    el("h2",{},t("صابر هيشتري أنهي موبايل؟","Which phone will Saber buy?")),
+    el("p",{},t("نقترح إن أول موبايل لصابر يكون هدية من "+picker.value+" تساعده يستقبل طلبات شغله، ولما يكبر يشتري الموديل الرائد بفلوس اللعبة.", "A gift from "+picker.value+" could help Saber take delivery orders. As his business grows, players could buy your flagship with in-game earnings.")),
+    verified()?el("p",{class:"bizRank"},storeTxt(eng)):null,
+    el("h3",{},t("الوصول داخل اللعبة","In-game reach")),el("p",{},values.statement),el("small",{},values.stamp),
+    el("p",{},t("القياس يشمل كل التصميمات ويشترط ثانية تراكمية على الأقل وارتفاع ٥٪ من الشاشة وخط رؤية واضح لمركز اليافطة. الوصول يختلف حسب مسار اللعب والإصدار.", "Across all creatives, the visibility rule requires at least one accumulated second, 5% of screen height and a clear line of sight to the centre. Reach depends on route and app version.")),
+    el("h3",{},t("تجربة مقترحة لمدة ١٤ يومًا","A proposed 14-day pilot")),
+    el("p",{},t("تصميمان نبدّلهما عن بُعد عند تحميل الحملة من غير تحديث للعبة، وريل وتقرير نتائج. فيديوهات تيك توك حققت ٤٫٨ مليون مشاهدة من ١٣ إلى ٢٦ ديسمبر ٢٠٢٦. نخطط للعب الجماعي أونلاين ومسلسل قصير داخل اللعبة.","Two creatives, one reel and a results report. We can refresh artwork remotely when the campaign loads. TikTok recorded 4.8M video views on 13–26 December 2026. Multiplayer and a short in-game series are planned.")),
+    el("p",{dir:"ltr"},"Ahmed Fadl · AF Gaming · ",anchor("ahmedwageehfadl@gmail.com","mailto:ahmedwageehfadl@gmail.com")),el("div",{dir:"ltr"},...Object.entries(d.links).map(([k,url])=>anchor(k,url))));
+ }
+ async function update(){
+   const i=++serial,version=v.value.trim(),since=start.value;
+   m=null;archive.textContent="";draw();
+   if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)||!since||!start.checkValidity()){desc.textContent="راجع رقم الإصدار ويوم نزوله.";return}
+   desc.textContent="جارٍ تحديث إجمالي المستخدمين من Firebase…";refresh.disabled=true;
+   try{
+    const door=liveDoor||JSON.parse((await getFile("YoumietShoghl",LIVE_FILE,planRef)).text);
+    const res=await fetch(door.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:door.key,game:"saber",sponsor:"reach1",version,since}),signal:AbortSignal.timeout(35000)});
+    const payload=await res.json();if(i!==serial)return;
+    m=sponsorMetrics(payload,version,since);
+    if(!m)throw Error();
+    desc.textContent="آخر سحب "+viewDate(m.at)+" بتوقيت القاهرة · أندرويد، كل الأسواق · الفترة من يوم "+date(m.since)+" على "+m.version+" حتى آخر بيانات متاحة. اليوم جزئي وقد تتأخر معالجة Firebase.";
+   }catch{if(i===serial)desc.textContent="لا توجد قراءة حديثة مكتملة للإصدار والفترة. راجع الإصدار أو أعد المحاولة. لن نستخدم رقمًا قديمًا."}
+   finally{if(i===serial){refresh.disabled=false;draw()}}
+ }
+ for(const field of inputs)field.addEventListener("input",()=>{playAt=0;if(field===v||field===start){serial++;m=null;refresh.disabled=false;desc.textContent="حدّث البيانات بعد تغيير الإصدار.";archive.textContent=""}draw()});
+ confirm.onclick=()=>{if(!rate.value||!badge.value||!numbers.every(x=>x.checkValidity())){status.textContent="أدخل التقييم وشارة التنزيلات الصحيحة. اترك أي ترتيب غير مؤكد فارغًا.";return}playAt=Date.now();check.open=false;update()};
+ refresh.onclick=update;
+ print.onclick=async()=>{if(!verified()){draw();return}await update();if(!fresh()||!verified())return;
+   const node=card.cloneNode(true);node.id="printSaber";document.body.append(node);
+   try{await node.querySelector("img").decode();if(fresh()&&verified())window.print()}finally{node.remove()}};
+ picker.addEventListener("change",draw);lang.onchange=draw;
+ region.append(el("h3",{},"أرقام العرض وقت الإرسال"),el("p",{},"اليفط بدأت في 1.1.0 يوم 26/12/2026. الفلتر على آخر إصدار راجعناه في الإنتاج. أكّد رقم النسخة ويوم نزولها من Play Console عند أي تحديث جديد."),
+ el("div",{class:"bizFields"},label("الإصدار",v),label("بداية الطرح",start),refresh),desc,stats,archive,check,el("div",{class:"bizFields"},label("الشركة",picker),label("لغة العرض",lang),print),card);
+ box.prepend(region);check.open=true;
+ const timer=setInterval(()=>{if(!box.isConnected){clearInterval(timer);return}if(playAt&&!verified()){playAt=0;draw()}if(!document.hidden&&!refresh.disabled&&m&&Date.now()-Date.parse(m.at)>180000)update()},15000);
+ update();
+ return n=>verified()&&fresh()?n.textContent+"\n\n"+Object.entries(d.links).map(([k,url])=>k+" · "+url).join("\n"):"انتهت صلاحية التحقق، حدّث الأرقام.";
+}
 async function renderBusiness(panel) {
  const box=el("div",{class:"saberBiz"},"بنفتح خطة الرعاية…");panel.append(box);
  const load=async file=>JSON.parse((await getFile("YoumietShoghl","PROJECT_MEMORY/"+file+".json",planRef)).text);
@@ -1279,7 +1387,8 @@ async function renderBusiness(panel) {
  const section=(name,...nodes)=>el("details",{},el("summary",{},name),...nodes);
  const copy=(label,fn)=>el("button",{type:"button",onclick:async e=>{
     const btn=e.currentTarget;
-    try{await navigator.clipboard.writeText(fn());btn.textContent="اتنسخ ✓"}catch{btn.textContent="حدد النص وانسخه يدويًا"}
+    const value=fn();if(value.startsWith("انتهت صلاحية التحقق")){btn.textContent=value;setTimeout(()=>btn.textContent=label,3200);return}
+    try{await navigator.clipboard.writeText(value);btn.textContent="اتنسخ ✓"}catch{btn.textContent="حدد النص وانسخه يدويًا"}
     setTimeout(()=>btn.textContent=label,2200)
  }},label);
  try{
@@ -1293,18 +1402,20 @@ async function renderBusiness(panel) {
    ...d.contacts.map(([n,person,address,url])=>el("p",{},el("b",{dir:"ltr"},n)," · ",person,el("br"),el("a",{dir:"ltr",href:"mailto:"+address},address),anchor("الموقع",url))));
   const picker=el("select",{"aria-label":"اختار الشركة"},...d.contacts.map(([name])=>el("option",{value:name},name)));
   const ar=el("pre",{dir:"rtl"}),en=el("pre",{dir:"ltr",lang:"en"});
-  const fill=()=>{ar.textContent=d.ar.replaceAll("[العلامة]",picker.value);en.textContent=d.en.replaceAll("[Brand]",picker.value)};
-  picker.addEventListener("change",fill);fill();
-  const msg=n=>n.textContent+"\n\n"+Object.entries(d.links).map(([k,v])=>k+" · "+v).join("\n");
-  const emails=section("إيميلات جاهزة بالعربي والإنجليزي",picker,copy("انسخ العربي بالروابط",()=>msg(ar)),copy("Copy English + links",()=>msg(en)),ar,en);
-  const gallery=el("div",{class:"proofs"}),show=section("صور الإثبات · ٢٨ ديسمبر ٢٠٢٦",gallery);
+  let msg=()=>"";
+  const emails=section("إيميلات محدثة بالعربي والإنجليزي",copy("انسخ العربي بالروابط",()=>msg(ar)),copy("Copy English + links",()=>msg(en)),ar,en);
+  emails.classList.add("sponsorEmails");
+  const gallery=el("div",{class:"proofs"}),show=section("أرشيف ٢٨ ديسمبر · كل النسخ، لا يُرفق بالعرض المحدث",gallery);
   show.addEventListener("toggle",async()=>{
     if(!show.open||gallery.childNodes.length)return;
     gallery.textContent="تحميل الصور…";
     try{const pics=await load("SPONSOR_PROOF");gallery.replaceChildren(...pics.map(([label,data])=>el("figure",{},el("figcaption",{},label),el("img",{src:"data:image/jpeg;base64,"+data,alt:label}))))}
     catch{gallery.replaceChildren(el("button",{onclick:()=>{gallery.replaceChildren();show.open=false}},"افتح تاني لإعادة تحميل الصور"))}
   });
-  box.append(parts[0],parts[2],prompt,parts[1],parts[3],show,contacts,emails);
+  const pricing=section("التسعير الداخلي المقترح · لا يظهر في العرض",...(d.prices||[]).map(line=>el("p",{},line)));
+  box.append(emails,pricing,parts[0],parts[2],prompt,parts[1],parts[3],show,contacts);
+  if(!d.release) d.release={version:"1.1.1",date:"2026-12-27",console:"https://play.google.com/console/"};
+  msg=sponsorPanel(box,d,picker,ar,en,anchor,copy);
  }catch{box.replaceChildren(el("button",{onclick:()=>{box.remove();renderBusiness(panel)}},"تعذر تحميل الخطة · حاول تاني"))}
 }
 function saberView(host,c) {   // his own views; the board of main is drawn by renderBoard
