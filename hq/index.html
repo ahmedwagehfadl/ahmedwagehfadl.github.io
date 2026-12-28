@@ -1315,9 +1315,9 @@ function sponsorPanel(box,d,picker,ar,en,anchor,copy){
  const drafts=(d.contacts||[]).filter(([name])=>d.outreach?.[name]).map(([name,person,email])=>{
    const body=el("pre",{dir:"ltr",lang:"en"}), use=el("button",{type:"button"},"اختار "+name+" للعرض والإيميل");
    use.onclick=()=>{picker.value=name;draw();const e=box.querySelector(".sponsorEmails");e.open=true;e.scrollIntoView({block:"start"})};
-   const variant=el("select",{"aria-label":"???? ??????? ????????? ? "+name},el("option",{value:"short"},"????????"),el("option",{value:"long"},"??????? ????????"));
+   const variant=el("select",{"aria-label":"نسخة الإيميل الإنجليزي · "+name},el("option",{value:"short"},"المختصرة"),el("option",{value:"long"},"القصصية بالتفصيل"));
    variant.onchange=()=>{if(variant.value==="long")longVersions.add(name);else longVersions.delete(name);picker.value=name;draw()};
-   samples.append(el("details",{},el("summary",{},name+" · "+d.outreach[name][0]),el("p",{},person," · ",el("b",{dir:"ltr"},email)),...(d.outreachLong?.[name]?[el("label",{},"???? ??????? ????????? ",variant)]:[]),body,use));
+   samples.append(el("details",{},el("summary",{},name+" · "+d.outreach[name][0]),el("p",{},person," · ",el("b",{dir:"ltr"},email)),...(d.outreachLong?.[name]?[el("label",{},"نسخة الإيميل الإنجليزي ",variant)]:[]),body,use));
    return {name,body};
  });
  function draft(name,ready){
