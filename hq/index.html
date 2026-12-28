@@ -889,7 +889,7 @@ const patches = [
   {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
   {id:"series",name:"مسلسل الأسطى صابر",order:"حلقات · ٤٠ ثانية",views:[["series","المسلسل"]]},
-  {id:"steam",name:"Steam / PC",order:"مسودة · 30 ألف Wishlist",views:[["steam","خطة Steam"]]},
+  {id:"steam",name:"Steam / PC",order:"مؤجل حتى قياس الخليج · 30 ألف Wishlist",views:[["steam","خطة Steam"]]},
   {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"تحديات للمستقبل",views:[["richlife","حياة صابر"]]},
   {id:"online",name:"تجربة الأونلاين",order:"الرابع"}   // its tabs are files of their own, see onlineTitle()
 ];
@@ -1044,7 +1044,7 @@ function renderPatchList(host,c) {
     return;
   }
   const groups=planGroups(c)[patchChoice];
-  if(patchChoice==="steam") host.append(el("div",{class:"patchHint"},el("strong",{},"خطة مقترحة مستقلة — 30,000 Wishlist"),el("span",{},"لا تعطل إصدار الموبايل؛ نموذج تكلفة الأونلاين مفتوح حتى القياس."),el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/PROJECT_MEMORY/STEAM_PLAN.md",target:"_blank",rel:"noopener"},"الخطة التفصيلية والمراجع")));
+  if(patchChoice==="steam") host.append(el("div",{class:"patchHint"},el("strong",{},"Steam — مؤجل بقرار أحمد (28 ديسمبر 2026)"),el("span",{},"بروفايل AF Gaming واللوجو وحساب Steamworks الفردي واتفاقيتا السرية والنشر جاهزة. توقفنا عند رسوم Steam Direct: لا دفع ولا App ID ولا Coming Soon الآن. نركز على Android/iOS ومدن الخليج؛ نقيس الطلب على PC ثم نراجع القرار. بعد الموافقة نكمل التسجيل ونستهدف 30,000 Wishlist؛ نسخة PC Premium بجرافيك أقوى، بدون إعلانات. لا موعد مؤكد."),el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/PROJECT_MEMORY/STEAM_PLAN.md",target:"_blank",rel:"noopener"},"الخطة التفصيلية والمراجع")));
   const rows=groups.flatMap(g=>[g.root,...g.rows]);
   const count=fn=>rows.filter(fn).length;
   const link=el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/TASKS.md",target:"_blank",rel:"noopener"},"مصدر الخطة");
