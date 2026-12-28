@@ -266,6 +266,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .storyBody{border-top:1px solid var(--line);margin:0 15px 15px}
 .storyBody button{margin-top:14px;color:var(--accent);font-weight:bold;max-width:100%;white-space:normal}
 @media(max-width:600px){.storyTools select{flex:1 1 150px}.storyLead{padding:12px 14px}.storyDesk .storyGrid{grid-template-columns:minmax(0,1fr)}}
+.saberBiz{margin:auto;max-width:970px;line-height:1.85;overflow-wrap:anywhere}
+.saberBiz h2,.saberBiz summary{color:#f5cf82;font-weight:700}
+.saberBiz details{padding:10px 14px;border:1px solid #374052;border-radius:10px;margin:10px 0;background:var(--panel)}
+.saberBiz summary{cursor:pointer;font-size:16px}
+.saberBiz a{color:#70e1d4;margin-inline-end:14px}
+.saberBiz pre{white-space:pre-wrap;font:inherit;line-height:1.75;user-select:text}
+.saberBiz figure{margin:8px 0}
+.saberBiz img{display:block;width:auto;max-width:100%;margin:8px auto}
+.saberBiz button,.saberBiz select{margin:4px;padding:8px 13px}
+.saberBiz .proofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px}
 </style>
 </head>
 <body>
@@ -450,7 +460,7 @@ async function loadAll() {
   await Promise.all(projects.map(p => loadRepo(p).catch(e => { cache[p.id] = { error: e.message }; })));
   status("Up to date", "ok");
   renderNav();
-  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business)$/);
   if(deep) patchChoice=deep[1];
   const want=deep?"YoumietShoghl":location.hash.slice(1);
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
@@ -867,9 +877,10 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
 /* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02 and 02:11: Cairo now, then the Gulf, then the players' requests, then online).
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
-const viewPath=id=>["quick","series","richlife"].includes(id)?"/"+id:"";
+const viewPath=id=>["quick","series","richlife","business"].includes(id)?"/"+id:"";
 const patches = [
   {id:"live",name:"لايف",order:"اللاعبين دلوقتي",views:[["live","لايف"]]},   // owner 26 Dec 2026 21:56
+  {id:"business",name:"البزنس والرعاة",order:"العرض وخطة المدن",views:[["business","البزنس والرعاة"]]},
   {id:"quick",name:"Quick Actions",order:"برومبتات جاهزة",views:[["quick","Quick Actions"]]},
   {id:"now",name:"القاهرة الكبيرة",order:"الحالي",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
   {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
@@ -1260,9 +1271,46 @@ function storyDesk(panel,c,view) {
   panel.append(el("div",{class:"storyDesk"+(tv?"":" rich")},lead,el("div",{class:"storyTools"},input,select,clear,total),none,grid));
   filter();
 }
+// The game plan and aggregate screenshots stay in the authenticated project.
+async function renderBusiness(panel) {
+ const box=el("div",{class:"saberBiz"},"بنفتح خطة الرعاية…");panel.append(box);
+ const load=async file=>JSON.parse((await getFile("YoumietShoghl","PROJECT_MEMORY/"+file+".json",planRef)).text);
+ const anchor=(label,href)=>el("a",{href,target:"_blank",rel:"noopener noreferrer"},label);
+ const section=(name,...nodes)=>el("details",{},el("summary",{},name),...nodes);
+ const copy=(label,fn)=>el("button",{type:"button",onclick:async e=>{
+    const btn=e.currentTarget;
+    try{await navigator.clipboard.writeText(fn());btn.textContent="اتنسخ ✓"}catch{btn.textContent="حدد النص وانسخه يدويًا"}
+    setTimeout(()=>btn.textContent=label,2200)
+ }},label);
+ try{
+  const d=await load("SPONSOR_BUSINESS");
+  const links=obj=>el("p",{},...Object.entries(obj).filter(([,v])=>v.startsWith("https://")).map(([k,v])=>anchor(k,v)));
+  box.replaceChildren(el("h2",{},d.title),el("p",{},d.intro),links(d.links));
+  const parts=d.sections.map(([n,lines])=>section(n,...lines.map(x=>el("p",{},x))));
+  parts[0].open=true;
+  const prompt=section("برومبت التنفيذ والاختبارات · البيلد الحالي",copy("انسخ البرومبت",()=>d.prompt),el("pre",{},d.prompt),links(d.refs));
+  const contacts=section("نكلم مين؟",el("p",{},"عناوين علاقات عامة للتحويل لفريق مصر، وليست عناوين شخصية. أكّد المسؤول الحالي قبل الإرسال. تابع مرة بعد ٤ أيام عمل وسجّل الرد، والنطاق، والميزانية، والخطوة الجاية."),
+   ...d.contacts.map(([n,person,address,url])=>el("p",{},el("b",{dir:"ltr"},n)," · ",person,el("br"),el("a",{dir:"ltr",href:"mailto:"+address},address),anchor("الموقع",url))));
+  const picker=el("select",{"aria-label":"اختار الشركة"},...d.contacts.map(([name])=>el("option",{value:name},name)));
+  const ar=el("pre",{dir:"rtl"}),en=el("pre",{dir:"ltr",lang:"en"});
+  const fill=()=>{ar.textContent=d.ar.replaceAll("[العلامة]",picker.value);en.textContent=d.en.replaceAll("[Brand]",picker.value)};
+  picker.addEventListener("change",fill);fill();
+  const msg=n=>n.textContent+"\n\n"+Object.entries(d.links).map(([k,v])=>k+" · "+v).join("\n");
+  const emails=section("إيميلات جاهزة بالعربي والإنجليزي",picker,copy("انسخ العربي بالروابط",()=>msg(ar)),copy("Copy English + links",()=>msg(en)),ar,en);
+  const gallery=el("div",{class:"proofs"}),show=section("صور الإثبات · ٢٨ ديسمبر ٢٠٢٦",gallery);
+  show.addEventListener("toggle",async()=>{
+    if(!show.open||gallery.childNodes.length)return;
+    gallery.textContent="تحميل الصور…";
+    try{const pics=await load("SPONSOR_PROOF");gallery.replaceChildren(...pics.map(([label,data])=>el("figure",{},el("figcaption",{},label),el("img",{src:"data:image/jpeg;base64,"+data,alt:label}))))}
+    catch{gallery.replaceChildren(el("button",{onclick:()=>{gallery.replaceChildren();show.open=false}},"افتح تاني لإعادة تحميل الصور"))}
+  });
+  box.append(parts[0],parts[2],prompt,parts[1],parts[3],show,contacts,emails);
+ }catch{box.replaceChildren(el("button",{onclick:()=>{box.remove();renderBusiness(panel)}},"تعذر تحميل الخطة · حاول تاني"))}
+}
 function saberView(host,c) {   // his own views; the board of main is drawn by renderBoard
   const panel=el("section",{id:"saberPanel",role:"tabpanel",dir:patchChoice==="all"?"auto":"rtl",lang:"ar","aria-labelledby":"p-"+patchChoice});
   host.append(panel);
+  if(patchChoice==="business") { renderBusiness(panel); return null; }
   if(patchChoice==="quick") { renderQuickActions(panel); return null; }
   if(patchChoice==="series"||patchChoice==="richlife") { storyDesk(panel,c,patchChoice); return null; }
   if(patchChoice==="all") return panel;
@@ -1526,7 +1574,7 @@ $("#setBtn").addEventListener("click", () => { if (ops.length && !confirm("Disca
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); } });
 window.addEventListener("beforeunload", e => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("hashchange",()=>{
-  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business)$/);
   if(deep && proj("YoumietShoghl") && !ops.length && !rowOpen()){
     patchChoice=deep[1];show("YoumietShoghl");
   }
@@ -1538,7 +1586,7 @@ setInterval(async () => {
   if (!token || ops.length || current === "__settings" || document.querySelector(".newrow, .item .edit")) return;
   await Promise.all(projects.map(p => loadRepo(p).catch(() => {})));
   if (ops.length || document.querySelector(".newrow, .item .edit")) return;
-  renderNav(); if (current === "__overview") renderOverview(); else if (!(isSaber(proj(current)) && ((patchChoice==="quick" && document.querySelector(".qaIntro")) || document.querySelector(".storyDesk:focus-within")))) renderBoard();
+  renderNav(); if (current === "__overview") renderOverview(); else if (!(isSaber(proj(current)) && ((((patchChoice==="quick" && document.querySelector(".qaIntro")) || (patchChoice==="business" && document.querySelector(".saberBiz")))) || document.querySelector(".storyDesk:focus-within")))) renderBoard();
 }, 120000);
 loadAll();
 </script>
