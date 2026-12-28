@@ -463,7 +463,7 @@ async function loadAll() {
   await Promise.all(projects.map(p => loadRepo(p).catch(e => { cache[p.id] = { error: e.message }; })));
   status("Up to date", "ok");
   renderNav();
-  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business|steam)$/);
   if(deep) patchChoice=deep[1];
   const want=deep?"YoumietShoghl":location.hash.slice(1);
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
@@ -880,7 +880,7 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
 /* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02 and 02:11: Cairo now, then the Gulf, then the players' requests, then online).
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
-const viewPath=id=>["quick","series","richlife","business"].includes(id)?"/"+id:"";
+const viewPath=id=>["quick","series","richlife","business","steam"].includes(id)?"/"+id:"";
 const patches = [
   {id:"live",name:"لايف",order:"اللاعبين دلوقتي",views:[["live","لايف"]]},   // owner 26 Dec 2026 21:56
   {id:"business",name:"البزنس والرعاة",order:"العرض وخطة المدن",views:[["business","البزنس والرعاة"]]},
@@ -889,6 +889,7 @@ const patches = [
   {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
   {id:"series",name:"مسلسل الأسطى صابر",order:"حلقات · ٤٠ ثانية",views:[["series","المسلسل"]]},
+  {id:"steam",name:"Steam / PC",order:"مسودة · 30 ألف Wishlist",views:[["steam","خطة Steam"]]},
   {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"تحديات للمستقبل",views:[["richlife","حياة صابر"]]},
   {id:"online",name:"تجربة الأونلاين",order:"الرابع"}   // its tabs are files of their own, see onlineTitle()
 ];
@@ -906,11 +907,12 @@ const doneShare = (items,test) => { const w=items.reduce((a,i)=>a+i.w,0); return
 // Which patch a task of the plan belongs to: the section it stands in decides, and what is in no section of a later patch is the current one.
 // Of the current patch only what is still to do is listed; everything finished is under "التقدم" and on the main board.
 function groupPatches(model) {
-  const groups = {tasks:[],gulfTasks:[],fans:[],bugs:[],clips:[],series:[],richlife:[]};
+  const groups = {tasks:[],gulfTasks:[],fans:[],bugs:[],clips:[],series:[],richlife:[],steam:[]};
   const clip=(key,label,top)=>key==="REEL-PER-FEATURE" || /^WORLD-(?:INDEX|R\d+)$/.test(key) ||
     /^مع تحديث الشكل بعد تحديث المؤجلات|^ريل ٢ يبدأ بآخر لقطة/.test(label) || top && /REELS|TRAILER|^(?:PLAY|FINAL)-VIDEO\b|-CLIP$/.test(key);
   for (const section of model.sections) {
-    const home=section.title.startsWith("مسلسل الأسطى صابر")?"series":
+    const home=section.title.startsWith("Steam | نسخة الكمبيوتر")?"steam":
+      section.title.startsWith("مسلسل الأسطى صابر")?"series":
       section.title.startsWith("حياة صابر بعد ما يكون غني")?"richlife":
       /^الأبديت الأساسي اللي بعد الحالي|^مسودة باتش مستقل/.test(section.title)?"gulfTasks":/^طلبات ومشاكل العملاء/.test(section.title)?"fans":"tasks";
     const parents=[];
@@ -1042,6 +1044,7 @@ function renderPatchList(host,c) {
     return;
   }
   const groups=planGroups(c)[patchChoice];
+  if(patchChoice==="steam") host.append(el("div",{class:"patchHint"},el("strong",{},"خطة مقترحة مستقلة — 30,000 Wishlist"),el("span",{},"لا تعطل إصدار الموبايل؛ نموذج تكلفة الأونلاين مفتوح حتى القياس."),el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/PROJECT_MEMORY/STEAM_PLAN.md",target:"_blank",rel:"noopener"},"الخطة التفصيلية والمراجع")));
   const rows=groups.flatMap(g=>[g.root,...g.rows]);
   const count=fn=>rows.filter(fn).length;
   const link=el("a",{href:"https://github.com/"+OWNER+"/YoumietShoghl/blob/"+planRef+"/TASKS.md",target:"_blank",rel:"noopener"},"مصدر الخطة");
@@ -1708,7 +1711,7 @@ $("#setBtn").addEventListener("click", () => { if (ops.length && !confirm("Disca
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); } });
 window.addEventListener("beforeunload", e => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("hashchange",()=>{
-  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business|steam)$/);
   if(deep && proj("YoumietShoghl") && !ops.length && !rowOpen()){
     patchChoice=deep[1];show("YoumietShoghl");
   }
