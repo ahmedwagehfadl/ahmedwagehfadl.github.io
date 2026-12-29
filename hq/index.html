@@ -183,6 +183,17 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .lvNow{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#12352f!important;border-color:#1f5a50!important}
 .lvNow p{margin:0;font-size:17px;font-weight:600}.lvNow small{color:#b5cfc9;font-size:13px}
 .lvNow b{font-size:clamp(38px,11vw,64px);line-height:1;color:#7fe0cd}
+.tm{direction:rtl;display:grid;gap:10px;max-width:760px}
+.tm section{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 16px}
+.tm h3{margin:6px 0 0;font-size:14px;font-weight:600;color:#bac2ce}.tm p{margin:0}.tm small{color:#a4adbb;font-size:12.5px}
+.tmTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tmTop b{font-size:15.5px}.tmTop .tmTag{margin-inline-start:auto}
+.tmTag{font-size:12px;padding:2px 10px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.tmTag.go{color:#7be2c8;border-color:#2c6b60}.tmTag.back{color:#f5cf82;border-color:#6d5a2c}.tmTag.bad{color:#ff9d9d;border-color:#7a3a3a}
+.tmLine{display:flex;align-items:center;gap:10px;margin:9px 0 6px}.tmLine>div{flex:1;height:8px;background:var(--line);border-radius:5px;overflow:hidden}
+.tmLine i{display:block;height:100%;border-radius:5px;background:linear-gradient(270deg,var(--teal),var(--gold))}.tmLine b{min-width:44px;text-align:left;font-variant-numeric:tabular-nums}
+.tmNext{margin-top:4px;font-size:13px;color:#bac2ce}.tmDown{text-align:center;color:var(--muted);font-size:13px;line-height:1.3}
+.tmFeed{display:grid;gap:9px}.tmFeed>div{display:grid;grid-template-columns:46px 1fr;gap:8px;font-size:13.5px}.tmFeed time{color:#a4adbb;font-variant-numeric:tabular-nums}
+.tm.old .lvDot{background:var(--red)}
 .lvDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#43d6b5;margin-inline-end:8px}.lv.old .lvDot{background:var(--red)}
 .lvTwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lvTwo p{margin:0 0 4px;font-size:14px}.lvTwo b{font-size:clamp(26px,7vw,38px)}.lvTwo small{display:block;color:#bac2ce;font-size:12.5px}
 .lvSay{margin:0 0 12px;font-size:14px;line-height:1.6;color:#e8ebf0}
@@ -463,7 +474,7 @@ async function loadAll() {
   await Promise.all(projects.map(p => loadRepo(p).catch(e => { cache[p.id] = { error: e.message }; })));
   status("Up to date", "ok");
   renderNav();
-  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business|steam)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(team|quick|series|richlife|business|steam)$/);
   if(deep) patchChoice=deep[1];
   const want=deep?"YoumietShoghl":location.hash.slice(1);
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
@@ -880,8 +891,9 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
 /* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02 and 02:11: Cairo now, then the Gulf, then the players' requests, then online).
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
-const viewPath=id=>["quick","series","richlife","business","steam"].includes(id)?"/"+id:"";
+const viewPath=id=>["team","quick","series","richlife","business","steam"].includes(id)?"/"+id:"";
 const patches = [
+  {id:"team",name:"التيم",order:"مين بيعمل إيه دلوقتي",views:[["team","التيم"]]},   // owner 29 Dec 2026 16:57
   {id:"live",name:"لايف",order:"اللاعبين دلوقتي",views:[["live","لايف"]]},   // owner 26 Dec 2026 21:56
   {id:"business",name:"البزنس والرعاة",order:"العرض وخطة المدن",views:[["business","البزنس والرعاة"]]},
   {id:"quick",name:"Quick Actions",order:"برومبتات جاهزة",views:[["quick","Quick Actions"]]},
@@ -1452,6 +1464,7 @@ function saberView(host,c) {   // his own views; the board of main is drawn by r
   if(patchChoice==="series"||patchChoice==="richlife") { storyDesk(panel,c,patchChoice); return null; }
   if(patchChoice==="all") return panel;
   if(patchChoice==="live") { panel.append(liveView()); return null; }
+  if(patchChoice==="team") { panel.append(teamView()); return null; }
   if(patchChoice==="progress") panel.append(updateBar("now"),hourLog());
   else if(patchChoice==="gulf"||patchChoice==="wishes") panel.append(updateBar(patchChoice));
   else renderPatchList(panel,c);
@@ -1701,6 +1714,54 @@ function liveView(drawn) {
 setInterval(() => { if (!document.hidden && liveSeen()) askLive(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && liveSeen()) askLive(); });
 
+/* ---------- who does what in the team (owner 29 Dec 2026 16:57) ----------
+   A plain program on laptop Ahmed (team_live.py, no AI) writes status.json on its own branch of the private game repo. The share is a guess from the time earlier runs took. */
+let teamData = null, teamAt = 0, teamBusy = false, teamSays = "";
+const teamSeen = () => document.querySelector(".tm");
+async function askTeam(force) {
+  if (!token || teamBusy || !force && Date.now() - teamAt < 45000) return;
+  teamBusy = true;
+  try { teamData = JSON.parse((await getFile("YoumietShoghl", "status.json", "astra/hq-live-team")).text); teamSays = ""; }
+  catch (e) { teamSays = e.status === 404 ? "لسه مفيش بيانات من اللاب" : "مش قادر أقرا حالة التيم دلوقتي"; }
+  teamAt = Date.now(); teamBusy = false;
+  document.querySelectorAll(".tm").forEach(n => n.replaceWith(teamView(true)));
+}
+const agoAr = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 1 ? "دلوقتي" : m < 60 ? "من " + m + " دقيقة" : m < 1440 ? "من " + Math.floor(m / 60) + " ساعة" + (m % 60 > 4 ? " و" + m % 60 + " دقيقة" : "") : "من " + Math.floor(m / 1440) + " يوم"; };
+function teamView(drawn) {
+  if (!drawn) setTimeout(askTeam);
+  const box = el("div", { class: "tm", lang: "ar" }), D = teamData;
+  const again = el("button", { onclick: () => { again.disabled = true; askTeam(true); } }, "⟳ حدّث");
+  box.append(el("section", { class: "tmTop" }, el("i", { class: "lvDot" }), el("b", {}, "التيم دلوقتي"), D ? el("small", {}, "آخر خبر من اللاب " + agoAr(D.at)) : "", el("span", { class: "tmTag", style: "border:0;background:none;padding:0" }, again)));
+  if (!D) { box.append(el("p", { class: "lvNote" }, teamSays || "بيقرا الحالة…")); return box; }
+  if (teamSays || Date.now() - Date.parse(D.at) > 20 * 60000) { box.classList.add("old"); box.append(el("p", { class: "lvNote" }, teamSays || "لاب أحمد مابعتش من فترة. ممكن يكون نايم أو من غير نت، فالكلام ده قديم.")); }
+  const card = (who, what, tag, tone, pct, note, next) => {
+    const s = el("section", {}, el("div", { class: "tmTop" }, el("b", {}, who), el("span", { class: "tmTag " + (tone || "") }, tag)), what ? el("p", {}, what) : "");
+    if (pct != null) { const i = el("i"); i.style.width = pct + "%"; s.append(el("div", { class: "tmLine", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": who }, el("div", {}, i), el("b", { dir: "ltr" }, "~" + pct + "%"))); }
+    if (note) s.append(el("small", {}, note));
+    if (next) s.append(el("p", { class: "tmNext" }, "⬅ بعدها: " + next));
+    return s;
+  };
+  const down = t => el("div", { class: "tmDown" }, "⬇", el("br"), t);
+  const B = D.boss, U = D.unity, W = D.workers;
+  box.append(card("مدير كلود", B.state === "review" ? "بيراجع شغل العامل " + B.l : B.state === "plan" ? "بيختار الشغل الجاي للعمال" : "مستني حد يخلّص", B.state === "idle" ? "مستني" : "شغال", B.state === "idle" ? "" : "go", B.pct, B.state === "idle" ? "" : "بدأ " + agoAr(B.at), B.state === "review" ? "يا يعدّي للتجربة، يا يرجّعه للعامل" : B.state === "plan" ? "يبعت الأوامر للعمال" : ""));
+  box.append(down("بيبعت أوامر الشغل للعمال (ChatGPT)"));
+  const says = { work: ["شغال", "go"], wait: ["مستني المراجعة", "back"], review: ["بيتراجع", "go"], back: ["راجعله يتصلح", "back"], hold: ["مستني معلومة", "back"], clear: ["الكود سليم", ""], lost: ["وقف فجأة", "bad"] };
+  const now = W.filter(w => w.state !== "free"), free = W.filter(w => w.state === "free");
+  for (const w of now) {
+    const [tag, tone] = says[w.state] || ["؟", ""];
+    box.append(card("العامل " + w.l + " · " + w.area, w.task, tag, tone, w.pct, (w.state === "work" ? "بدأ " + agoAr(w.at) + (w.usual ? "، وعادة بياخد حوالي " + w.usual + " دقيقة" : "") : agoAr(w.at)),
+      w.state === "work" || w.state === "wait" ? "يبعته لمدير كلود يراجعه" : w.state === "clear" ? "يتجرب جوه اللعبة" : w.state === "back" ? "المتابعة تبعتله الملاحظات" : ""));
+  }
+  if (free.length) box.append(el("p", {}, el("small", {}, "فاضيين: " + free.map(w => w.l + " (" + w.area + ")").join("، "))));
+  box.append(down("اللي يعدّي المراجعة يروح لـ"));
+  box.append(card("Unity على لاب أحمد", U.state === "work" ? "بيولّد الطرق والمشاهد" : "", { work: "شغال", ok: "آخر مرة نجح", fail: "آخر مرة وقف بخطأ" }[U.state] || "مقفول", { work: "go", fail: "bad" }[U.state], U.pct, U.at ? (U.state === "work" ? "بدأ " : "") + agoAr(U.at) : "", U.state === "work" ? "التجربة جوه اللعبة" : ""));
+  if (D.feed?.length) box.append(el("h3", {}, "مين بعت لمين"), el("section", { class: "tmFeed" }, ...D.feed.map(([t, a, b, c]) => el("div", {}, el("time", { datetime: t }, new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })), el("span", {}, el("b", {}, a), " ⬅ ", el("b", {}, b), el("br"), c)))));
+  box.append(el("small", {}, "النسبة تقريبية: الوقت اللي فات مقارنة بالمرات اللي قبلها، ومابتعدّيش 95% لحد ما يخلص. دي نسبة المهمة نفسها، مش التحديث كله."));
+  return box;
+}
+setInterval(() => { if (!document.hidden && teamSeen()) askTeam(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && teamSeen()) askTeam(); });
+
 /* ---------- wiring ---------- */
 $("#saveBtn").addEventListener("click", save);
 $("#reloadBtn").addEventListener("click", () => {
@@ -1711,7 +1772,7 @@ $("#setBtn").addEventListener("click", () => { if (ops.length && !confirm("Disca
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); } });
 window.addEventListener("beforeunload", e => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("hashchange",()=>{
-  const deep=location.hash.match(/^#YoumietShoghl\/(quick|series|richlife|business|steam)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(team|quick|series|richlife|business|steam)$/);
   if(deep && proj("YoumietShoghl") && !ops.length && !rowOpen()){
     patchChoice=deep[1];show("YoumietShoghl");
   }
@@ -1723,7 +1784,7 @@ setInterval(async () => {
   if (!token || ops.length || current === "__settings" || document.querySelector(".newrow, .item .edit")) return;
   await Promise.all(projects.map(p => loadRepo(p).catch(() => {})));
   if (ops.length || document.querySelector(".newrow, .item .edit")) return;
-  renderNav(); if (current === "__overview") renderOverview(); else if (!(isSaber(proj(current)) && ((((patchChoice==="quick" && document.querySelector(".qaIntro")) || (patchChoice==="business" && document.querySelector(".saberBiz")))) || document.querySelector(".storyDesk:focus-within")))) renderBoard();
+  renderNav(); if (current === "__overview") renderOverview(); else if (!(isSaber(proj(current)) && ((((patchChoice==="quick" && document.querySelector(".qaIntro")) || (patchChoice==="business" && document.querySelector(".saberBiz")) || patchChoice==="team")) || document.querySelector(".storyDesk:focus-within")))) renderBoard();
 }, 120000);
 loadAll();
 </script>
