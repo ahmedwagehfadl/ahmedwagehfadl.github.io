@@ -902,7 +902,7 @@ const patches = [
   {id:"gulf",name:"المدن (الخليج)",order:"الحالي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
   {id:"series",name:"مسلسل الأسطى صابر",order:"حلقات · ٤٠ ثانية",views:[["series","المسلسل"]]},
-  {id:"steam",name:"Steam / PC",order:"الديمو شغال",views:[["steamdemo","Steam ديمو"],["steam","خطة Steam"]]},
+  {id:"steam",name:"Steam / PC",order:"واقف",views:[["steamdemo","Steam ديمو"],["steam","خطة Steam"]]},
   {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"بعد الأونلاين",views:[["richlife","حياة صابر"]]},
   {id:"online",name:"تجربة الأونلاين",order:"بعد Steam"}   // its tabs are files of their own, see onlineTitle()
 ];
@@ -1135,7 +1135,7 @@ function saberBars(p) {
   const c=cache[homeOf(p).id],d=c?.progress,online=inSaber(p),open=online?patches.find(x=>x.id==="online"):patchOf(patchChoice);
   const o=onlineTitle()&&whole(onlineTitle()),share={now:d&&doneShare(d.groups.flatMap(g=>g.items),d.test_share),gulf:d&&doneShare(laterItems(d,"gulf"),d.test_share),wishes:d&&doneShare(laterItems(d,"wishes"),d.test_share),online:o?.model&&progress(o.model).pct};
   // owner 29 Dec 2026 17:39: the tasks, the technical things and the rest apart, and what is published at the very bottom
-  const rows=[["التاسكات والتحديثات",["gulf","wishes","steam","online","richlife"]],["الحاجات الفنية",["team","live","quick"]],["البزنس والمحتوى",["business","series"]],["اتنشر واتقفل",["now"]]];
+  const rows=[["التاسكات والتحديثات",["gulf","wishes","online","richlife"]],["الحاجات الفنية",["team","live","quick"]],["البزنس والمحتوى",["business","series"]],["⏸ أون هولد",["steam"]],["اتنشر واتقفل",["now"]]];
   const bars=rows.map(([name,ids])=>[name,ids.map(id=>patches.find(x=>x.id===id)).filter(x=>x&&(x.views||onlineTitle()))]).filter(([,l])=>l.length);
   const main=el("div",{class:"patchRows"},...bars.flatMap(([name,list])=>[el("h3",{class:"patchRow",dir:"rtl"},name),tabBar("patchTabs",name,list.map(x=>({id:x.id,name:x.name,small:x.order+(typeof share[x.id]==="number"?" · "+Math.round(share[x.id])+"%":""),on:x===open,go:()=>openPatch(x)})))]));
   if(online) return [main,fileTabs(p)];
