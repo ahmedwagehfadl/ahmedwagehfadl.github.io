@@ -474,7 +474,7 @@ async function loadAll() {
   await Promise.all(projects.map(p => loadRepo(p).catch(e => { cache[p.id] = { error: e.message }; })));
   status("Up to date", "ok");
   renderNav();
-  const deep=location.hash.match(/^#YoumietShoghl\/(team|quick|series|richlife|business|steam)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(team|gulf|quick|series|richlife|business|steam)$/);
   if(deep) patchChoice=deep[1];
   const want=deep?"YoumietShoghl":location.hash.slice(1);
   show(projects.some(p => p.id === want) ? want : (current && current !== "__settings" && proj(current) ? current : "__overview"));
@@ -515,7 +515,7 @@ async function loadRepo(p) {
     const plan=getFile(p.repo,p.path,planRef)
       .then(f=>{entry.plan={model:parse(f.text),sha:f.sha};})
       .catch(()=>{entry.plan=null;});
-    const shares=getFile(p.repo,"PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>{entry.progress=JSON.parse(f.text);}).catch(()=>{entry.progress=null;});
+    const shares=getFile(p.repo,"PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>{entry.progress=shippedDone(JSON.parse(f.text));}).catch(()=>{entry.progress=null;});
     const [live]=await Promise.all([saberChecks(p),plan,shares]);
     entry.live=live;
     try {
@@ -891,22 +891,22 @@ function packed(box, min) { box.dataset.min = min; box.classList.add("packed"); 
 /* Saber's page is his patches, and what belongs to a patch stands inside it (owner 25 Dec 2026 02:02 and 02:11: Cairo now, then the Gulf, then the players' requests, then online).
    The views of the plan branch are read-only. Only "all" (TASKS.md on main) and the online files create ops. */
 const planRef = "astra/saber-next-hq-2012";
-const viewPath=id=>["team","quick","series","richlife","business","steam"].includes(id)?"/"+id:"";
+const viewPath=id=>["team","gulf","quick","series","richlife","business","steam"].includes(id)?"/"+id:"";
 const patches = [
   {id:"team",name:"التيم",order:"مين بيعمل إيه دلوقتي",views:[["team","التيم"]]},   // owner 29 Dec 2026 16:57
   {id:"live",name:"لايف",order:"اللاعبين دلوقتي",views:[["live","لايف"]]},   // owner 26 Dec 2026 21:56
   {id:"business",name:"البزنس والرعاة",order:"العرض وخطة المدن",views:[["business","البزنس والرعاة"]]},
   {id:"quick",name:"Quick Actions",order:"برومبتات جاهزة",views:[["quick","Quick Actions"]]},
-  {id:"now",name:"القاهرة الكبيرة",order:"الحالي",views:[["progress","التقدم"],["tasks","المهام"],["clips","الريلز"],["all","كل المهام"]]},
-  {id:"gulf",name:"الخليج",order:"اللي جاي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
+  {id:"now",name:"القاهرة الكبيرة",order:"اتنشر · 1.1.1",views:[["progress","التقدم"],["tasks","تاسكات قديمة"],["clips","الريلز"],["all","كل المهام"]]},
+  {id:"gulf",name:"المدن (الخليج)",order:"الحالي",views:[["gulf","التقدم"],["gulfTasks","المهام"]]},
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
   {id:"series",name:"مسلسل الأسطى صابر",order:"حلقات · ٤٠ ثانية",views:[["series","المسلسل"]]},
-  {id:"steam",name:"Steam / PC",order:"بعد استقرار المدن · 3 مسارات متوازية",views:[["steam","خطة Steam"]]},
-  {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"تحديات للمستقبل",views:[["richlife","حياة صابر"]]},
-  {id:"online",name:"تجربة الأونلاين",order:"الرابع"}   // its tabs are files of their own, see onlineTitle()
+  {id:"steam",name:"Steam / PC",order:"بعد المدن",views:[["steam","خطة Steam"]]},
+  {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"بعد الأونلاين",views:[["richlife","حياة صابر"]]},
+  {id:"online",name:"تجربة الأونلاين",order:"بعد Steam"}   // its tabs are files of their own, see onlineTitle()
 ];
 const patchOf = view => patches.find(x => x.views?.some(([id]) => id === view));
-let patchChoice = "progress";   // the view that is open
+let patchChoice = "gulf";   // the view that is open
 const patchLast = {};           // the view he had open last in each patch
 try {
   const saved = localStorage.getItem("afhq.saber.patch");
@@ -1004,18 +1004,21 @@ function squareMap(d,pct,patch){
   return el("div",{class:"sq"},head,map,say,key);
 }
 // The progress of a patch (owner 22 Dec 2026 20:31): PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json, "groups" = the current one, "later" = the Gulf one, "wishes" = the players' requests. Gold = done and seen working in a build; teal = done, its check is still to come.
+// an update that players have: what its version holds counts as done, and says so instead of old numbers (owner 29 Dec 2026 17:15)
+function shippedDone(d) { if(d.released) for(const g of d.groups) for(const i of g.items) if(i.shipped) i.work=i.test=100; return d; }
 function updateBar(patch) {
   const box=el("div",{class:"updBox"},el("p",{class:"patchHint"},"جاري تحميل نسبة الأبديت…"));
   const read=cache.YoumietShoghl?.progress;   // read with his board a moment ago
-  (read?Promise.resolve(read):getFile("YoumietShoghl","PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>JSON.parse(f.text))).then(d=>{
+  (read?Promise.resolve(read):getFile("YoumietShoghl","PROJECT_MEMORY/NEXT_UPDATE_PROGRESS.json",planRef).then(f=>shippedDone(JSON.parse(f.text)))).then(d=>{
     const T=d.test_share, later=patch!=="now", groups=later?[{name:"كل البنود",items:laterItems(d,patch)}]:d.groups, all=groups.flatMap(g=>g.items), W=x=>x.reduce((a,i)=>a+i.w,0)||1;
     const ok=x=>100*x.reduce((a,i)=>a+i.w*Math.min(i.work,i.test)/100,0)/W(x), pct=x=>doneShare(x,T);
     const bar=(x,small)=>{const p=pct(x),g=Math.min(p,ok(x)); return el("div",{class:"updBar"+(small?" small":""),role:"progressbar","aria-valuenow":Math.round(p),"aria-valuemin":0,"aria-valuemax":100},el("i",{class:"ok",style:"width:"+g+"%"}),el("i",{class:"made",style:"width:"+(p-g)+"%"}));};
     const day=new Date(Date.now()-864e5), h=later?[]:d.history||[], old=[...h].reverse().find(x=>new Date(x.at)<day)||h[0], step=old?pct(all)-old.pct:0;
-    const item=i=>el("div",{class:"updItem",dir:"auto"},el("em",{},"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":""));
+    const item=i=>el("div",{class:"updItem",dir:"auto"},el("em",{},i.shipped?"نزل في 1.1.1":"شغل "+i.work+"% · اختبار "+i.test+"%"),i.name+(i.proof?" ("+i.proof+")":""));
     box.innerHTML=""; if(!all.length){box.append(el("p",{class:"patchHint"},"مفيش بنود متسجلة للباتش ده لسه."));return;}
-    box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الباتش كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+" بند خلصوا واتجربوا · "+(patch==="gulf"?"بيبدأ بعد الباتش الحالي":later?"بعد الخليج، ومفيش طلب بيبدأ قبل موافقتك":d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
-      bar(all),later?"":el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*all.filter(i=>i.work>=100&&i.test>=100).reduce((a,i)=>a+i.w,0)/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
+    if(!later&&d.closed_note) box.append(el("p",{class:"patchHint",dir:"rtl"},d.closed_note));
+    box.append(el("div",{class:"updTop",dir:"rtl"},el("b",{},pct(all).toFixed(1)+"%"),el("strong",{},"تقدم الباتش كله"),el("span",{},(step>0?"زاد "+step.toFixed(1)+"% · ":"")+all.filter(i=>i.work>=100&&i.test>=100).length+" من "+all.length+(d.released&&!later?" بند مقفول · ":" بند خلصوا واتجربوا · ")+(patch==="gulf"?"التحديث اللي شغالين عليه دلوقتي":later?"بعد الخليج، ومفيش طلب بيبدأ قبل موافقتك":d.released?"اتنشر للناس · "+d.released:d.target?"الهدف "+new Intl.DateTimeFormat("ar-EG-u-nu-latn",{day:"numeric",month:"long"}).format(new Date(d.target)):"ينزل لما يبقى سلس على موبايلات الـ٣ جيجا"))),
+      bar(all),later||d.released?"":el("p",{class:"patchHint",dir:"rtl"},"بالحساب القاسي: مكتوب "+Math.round(all.reduce((s,i)=>s+i.w*i.work,0)/W(all))+"% · متجرّب "+Math.round(all.reduce((s,i)=>s+i.w*i.test,0)/W(all))+"% · خلصان بالكامل "+Math.round(100*all.filter(i=>i.work>=100&&i.test>=100).reduce((a,i)=>a+i.w,0)/W(all))+"%"),el("div",{class:"updKey"},el("span",{},el("i",{style:"background:var(--gold)"}),"اتعمل ونجح في بيلد"),el("span",{},el("i",{style:"background:var(--teal)"}),"اتعمل ومستني اختباره"),el("span",{},d.about)),
       squareMap(d,pct,patch),
       el("details",{class:"updLater"},el("summary",{},"كل البنود بالتفصيل"),later?el("div",{},...all.map(item)):el("div",{class:"updGroups"},...groups.map(g=>el("details",{},el("summary",{},el("em",{},pct(g.items).toFixed(0)+"%"),el("bdi",{},g.name),bar(g.items,true)),...g.items.map(item))))));
   }).catch(()=>{box.innerHTML="";box.append(el("p",{class:"patchHint"},"تعذّر تحميل نسبة الأبديت. أعد التحميل."));});
@@ -1772,7 +1775,7 @@ $("#setBtn").addEventListener("click", () => { if (ops.length && !confirm("Disca
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); } });
 window.addEventListener("beforeunload", e => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("hashchange",()=>{
-  const deep=location.hash.match(/^#YoumietShoghl\/(team|quick|series|richlife|business|steam)$/);
+  const deep=location.hash.match(/^#YoumietShoghl\/(team|gulf|quick|series|richlife|business|steam)$/);
   if(deep && proj("YoumietShoghl") && !ops.length && !rowOpen()){
     patchChoice=deep[1];show("YoumietShoghl");
   }
