@@ -903,8 +903,10 @@ const patches = [
   {id:"wishes",name:"طلبات اللاعبين",order:"التالت",views:[["wishes","التقدم"],["fans","الاقتراحات"],["bugs","المشاكل"]]},
   {id:"series",name:"مسلسل الأسطى صابر",order:"حلقات · ٤٠ ثانية",views:[["series","المسلسل"]]},
   {id:"steam",name:"Steam / PC",order:"واقف",views:[["steamdemo","Steam ديمو"],["steam","خطة Steam"]]},
-  {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"بعد الأونلاين",views:[["richlife","حياة صابر"]]},
-  {id:"online",name:"تجربة الأونلاين",order:"بعد Steam"}   // its tabs are files of their own, see onlineTitle()
+  {id:"richlife",name:"حياة صابر بعد ما يكون غني",order:"بعد المدن",views:[["richlife","حياة صابر"]]},
+  // the two online ones have files of their own, see fileTitle() (owner 31 Dec 2026 16:28: the climb with a friend goes with the rich Saber, the wars stand apart)
+  {id:"online",name:"الأونلاين: رحلة الصعود مع صاحبك",order:"بالتوازي مع صابر الغني",file:"YoumietShoghl-Online2"},
+  {id:"battles",name:"الأونلاين: المودات والباتلز",order:"بعدهم",file:"YoumietShoghl-Online"}
 ];
 const patchOf = view => patches.find(x => x.views?.some(([id]) => id === view));
 let patchChoice = "gulf";   // the view that is open
@@ -1099,8 +1101,9 @@ function renderPatchList(host,c) {
   else host.append(grid(groups));
 }
 // The three patches on top, and under them the tabs of the one that is open. "online" is not a view of TASKS.md: its tabs are files, each editable and saved on its own.
-const onlineTitle = () => projects.find(p => p.tab && titleOf(p) === p && inSaber(p));
-let onlineLast = null;
+const fileTitle = patch => { const p = patch?.file && proj(patch.file); return p && inSaber(p) ? titleOf(p) : null; };
+const filePatch = p => patches.find(x => fileTitle(x) === titleOf(p));
+const onlineLast = {};   // the tab he had open last in each of them
 function rowOpen() {
   if(!document.querySelector(".newrow,.item .edit")) return false;
   status("احفظ السطر المفتوح أو ألغِ التعديل الأول","err"); return true;
@@ -1114,8 +1117,8 @@ function openView(id) {
   try{localStorage.setItem("afhq.saber.patch",id)}catch{}
 }
 function openPatch(patch) {
-  if(patch.id!=="online") openView(patchLast[patch.id]||patch.views[0][0]);
-  else if(!rowOpen()) show(proj(onlineLast)?onlineLast:onlineTitle().id);
+  if(!patch.file) openView(patchLast[patch.id]||patch.views[0][0]);
+  else if(!rowOpen()) show(proj(onlineLast[patch.id])?onlineLast[patch.id]:fileTitle(patch).id);
 }
 function tabBar(cls,label,list) {   // list: {id,name,small,on,go}
   const bar=el("div",{class:cls,role:"tablist","aria-label":label,dir:"rtl",lang:"ar"});
@@ -1132,11 +1135,11 @@ const fileTabs = p => tabBar("titleTabs",titleOf(p).name,tabsOf(p).map(t=>{
   return {id:t.id,name:t.tab,small:n?n.done+"/"+n.total:"…",on:t===p,go:()=>show(t.id)};
 }));
 function saberBars(p) {
-  const c=cache[homeOf(p).id],d=c?.progress,online=inSaber(p),open=online?patches.find(x=>x.id==="online"):patchOf(patchChoice);
-  const o=onlineTitle()&&whole(onlineTitle()),share={now:d&&doneShare(d.groups.flatMap(g=>g.items),d.test_share),gulf:d&&doneShare(laterItems(d,"gulf"),d.test_share),wishes:d&&doneShare(laterItems(d,"wishes"),d.test_share),online:o?.model&&progress(o.model).pct};
+  const c=cache[homeOf(p).id],d=c?.progress,online=inSaber(p),open=online?filePatch(p):patchOf(patchChoice);
+  const filePct=id=>{const f=fileTitle(patches.find(x=>x.id===id)),o=f&&whole(f);return o?.model&&progress(o.model).pct;},share={now:d&&doneShare(d.groups.flatMap(g=>g.items),d.test_share),gulf:d&&doneShare(laterItems(d,"gulf"),d.test_share),wishes:d&&doneShare(laterItems(d,"wishes"),d.test_share),online:filePct("online"),battles:filePct("battles")};
   // owner 29 Dec 2026 17:39: the tasks, the technical things and the rest apart, and what is published at the very bottom
-  const rows=[["التاسكات والتحديثات",["gulf","wishes","online","richlife"]],["الحاجات الفنية",["team","live","quick"]],["البزنس والمحتوى",["business","series"]],["⏸ أون هولد",["steam"]],["اتنشر واتقفل",["now"]]];
-  const bars=rows.map(([name,ids])=>[name,ids.map(id=>patches.find(x=>x.id===id)).filter(x=>x&&(x.views||onlineTitle()))]).filter(([,l])=>l.length);
+  const rows=[["التاسكات والتحديثات",["gulf","wishes","richlife","online","battles"]],["الحاجات الفنية",["team","live","quick"]],["البزنس والمحتوى",["business","series"]],["⏸ أون هولد",["steam"]],["اتنشر واتقفل",["now"]]];
+  const bars=rows.map(([name,ids])=>[name,ids.map(id=>patches.find(x=>x.id===id)).filter(x=>x&&(x.views||fileTitle(x)))]).filter(([,l])=>l.length);
   const main=el("div",{class:"patchRows"},...bars.flatMap(([name,list])=>[el("h3",{class:"patchRow",dir:"rtl"},name),tabBar("patchTabs",name,list.map(x=>({id:x.id,name:x.name,small:x.order+(typeof share[x.id]==="number"?" · "+Math.round(share[x.id])+"%":""),on:x===open,go:()=>openPatch(x)})))]));
   if(online) return [main,fileTabs(p)];
   patchLast[open.id]=patchChoice;
@@ -1488,7 +1491,7 @@ function renderBoard() {
   const meta = el("span", { class: "meta" }, `${pr.done}/${pr.total} done · ${pr.pct.toFixed(1)}%${isSaber(p)?" main · كل مهام المشروع":""}${pr.prog ? ` · ${pr.prog} in progress` : ""} · `,
     el("a", { href: `https://github.com/${OWNER}/${p.repo}/blob/main/${p.path}`, target: "_blank", style: "color:var(--muted)" }, `${p.repo}/${p.path}`));
   const online = inSaber(p), planning = online || isSaber(p) && patchChoice !== "all";
-  if (online) onlineLast = p.id;
+  if (online) onlineLast[filePatch(p)?.id] = p.id;
   m.append(el("div", { class: "ptitle" }, el("h2", {}, homeOf(p)?.name || current),
     planning ? null : meta, planning ? null : updEl(c, true)));
   if (online || isSaber(p)) m.append(...saberBars(p));
